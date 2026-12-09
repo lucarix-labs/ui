@@ -1,0 +1,32 @@
+{
+  "name": "@lucarix/web-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./playground": "./src/playground.tsx",
+    "./playground.css": "./src/playground.css"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --max-warnings 0"
+  },
+  "dependencies": {
+    "@lucarix/charts": "^0.1.0",
+    "@lucarix/forms": "^0.1.0",
+    "@lucarix/hooks": "^0.1.0",
+    "@lucarix/icons": "^0.1.0",
+    "@lucarix/tokens": "^0.1.0",
+    "@lucarix/ui": "^0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "vite": "8.4.0"
+  }
+}

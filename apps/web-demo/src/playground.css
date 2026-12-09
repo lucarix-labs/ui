@@ -1,0 +1,47 @@
+.lucarix-playground {
+  min-block-size: 100dvb;
+  padding-block: clamp(1.25rem, 5vw, 3rem);
+  color: var(--lucarix-color-foreground);
+  background: var(--lucarix-color-background);
+}
+.lui-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lucarix-spacing-lg);
+}
+.lui-frequency {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--lucarix-spacing-md);
+  border: 1px solid var(--lucarix-color-border);
+  border-radius: var(--lucarix-radius-md);
+  font: var(--lucarix-font-size-sm) var(--lucarix-font-family-body);
+}
+.lui-note-preview {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.lui-section-link {
+  align-self: flex-start;
+  color: var(--lucarix-color-primary);
+}
+.lui-extended {
+  scroll-margin-block-start: var(--lucarix-spacing-lg);
+}
+.lui-extended :is(h2, h3)[id] {
+  scroll-margin-block-start: var(--lucarix-spacing-lg);
+}
+#advanced-components {
+  scroll-margin-block-start: var(--lucarix-spacing-lg);
+}
+.advanced-tabs {
+  flex-wrap: wrap;
+}
+.advanced-pane {
+  padding: var(--lucarix-spacing-sm);
+}
+@media (max-width: 35rem) {
+  .lui-fields {
+    grid-template-columns: 1fr;
+  }
+}
