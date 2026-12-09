@@ -1,0 +1,29 @@
+{
+  "name": "lucarix-ui",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Shared UI libraries and demos for Lucarix",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "private": true,
+  "scripts": {
+    "build": "npm run build -w @lucarix/tokens && npm run build -w @lucarix/hooks && npm run build -w @lucarix/ui && npm run build -w @lucarix/native && npm run build -w @lucarix/icons && npm run build -w @lucarix/charts && npm run build -w @lucarix/forms && npm run build -w @lucarix/web-demo && npm run build -w @lucarix/docs",
+    "test": "npm run build -w @lucarix/tokens && npm run build -w @lucarix/hooks && npm run test --workspaces --if-present",
+    "test:browser": "node scripts/smoke-web.mjs",
+    "test:browser:install": "playwright-core install chromium firefox webkit",
+    "verify": "npm run build && npm run typecheck --workspaces --if-present && npm run lint --workspaces --if-present && npm test"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "4.14.1",
+    "eslint": "^10.16.0",
+    "playwright-core": "1.65.1",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

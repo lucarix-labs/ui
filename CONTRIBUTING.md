@@ -1,0 +1,8 @@
+# Contributing
+
+Use Node.js 24 and npm 11. From the repo root, run `npm ci` and `npm run verify`.
+
+- Keep token definitions in `packages/tokens` and use the platform theme provider in each consumer.
+- Exercise real behavior, disabled and loading states, RTL, and reduced motion when changing components.
+- Add a focused test and update the relevant foundation guide for public API changes.
+- Review planned release changes with the maintainer before publishing.

@@ -1,0 +1,76 @@
+{
+  "name": "@lucarix/native",
+  "version": "0.1.0",
+  "description": "Lucarix UI themes and components for React Native",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lucarix-labs/ui.git",
+    "directory": "packages/native"
+  },
+  "type": "module",
+  "main": "./lib/module/index.js",
+  "types": "./lib/typescript/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/typescript/index.d.ts",
+      "default": "./lib/module/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "lib",
+    "FOUNDATION.md",
+    "EXTENDED.md",
+    "ADVANCED.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bob build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src tests --max-warnings 0",
+    "test": "jest --runInBand",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@lucarix/hooks": "^0.1.0",
+    "@lucarix/tokens": "^0.1.0"
+  },
+  "peerDependencies": {
+    "@react-native-community/slider": "^5.2.1",
+    "react": "^19.3.0",
+    "react-native": "^0.88.0"
+  },
+  "devDependencies": {
+    "@react-native/babel-preset": "0.88.1",
+    "@react-native/jest-preset": "0.88.1",
+    "@testing-library/react-native": "14.1.0",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.3.3",
+    "jest": "30.5.2",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
+    "react-native-builder-bob": "0.44.1",
+    "test-renderer": "^1.0.0"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  }
+}

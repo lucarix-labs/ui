@@ -1,0 +1,334 @@
+.grid {
+  display: grid;
+  min-inline-size: 0;
+}
+.grid > * {
+  min-inline-size: 0;
+}
+
+.tableScroll {
+  max-inline-size: 100%;
+  overflow: auto;
+  border: 1px solid var(--lucarix-color-border);
+  border-radius: var(--lucarix-radius-md);
+}
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  color: var(--lucarix-color-foreground);
+  font: var(--lucarix-font-size-sm) / 1.5 var(--lucarix-font-family-body);
+  text-align: start;
+}
+.table caption {
+  padding: var(--lucarix-spacing-sm) var(--lucarix-spacing-md);
+  font-weight: var(--lucarix-font-weight-semibold);
+  text-align: start;
+}
+.table :is(th, td) {
+  padding: var(--lucarix-spacing-sm) var(--lucarix-spacing-md);
+  border-block-start: 1px solid var(--lucarix-color-border);
+  text-align: start;
+}
+.table thead {
+  background: var(--lucarix-color-surface-muted);
+}
+
+.pagination,
+.pages,
+.page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lucarix-spacing-xs);
+}
+.pages,
+.stepper,
+.navList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--lucarix-spacing-sm);
+}
+.step {
+  min-inline-size: 0;
+  padding: var(--lucarix-spacing-xs);
+  border-block-start: 2px solid var(--lucarix-color-border-strong);
+}
+.step[data-state="current"] {
+  border-color: var(--lucarix-color-primary);
+}
+.stepLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lucarix-spacing-xs);
+  font: var(--lucarix-font-weight-semibold) var(--lucarix-font-size-sm) / 1.4
+    var(--lucarix-font-family-body);
+}
+.stepLabel > span {
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: var(--lucarix-color-surface-muted);
+  color: var(--lucarix-color-foreground);
+}
+.step[data-state="current"] .stepLabel > span {
+  background: var(--lucarix-color-primary);
+  color: var(--lucarix-color-on-primary);
+}
+.stepDescription {
+  color: var(--lucarix-color-foreground-muted);
+  font: var(--lucarix-font-size-sm) / 1.4 var(--lucarix-font-family-body);
+  overflow-wrap: anywhere;
+}
+
+.slider {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: max(2rem, calc(2.75rem * var(--lucarix-density)));
+  margin: 0;
+  background: transparent;
+  accent-color: var(--lucarix-color-primary);
+}
+.slider:disabled {
+  opacity: 0.55;
+}
+.search {
+  display: block;
+  position: relative;
+}
+.searchHasClear > .searchField {
+  padding-inline-end: 3rem;
+}
+.searchField::-webkit-search-cancel-button {
+  display: none;
+}
+.searchClear {
+  position: absolute;
+  inset-inline-end: 0.25rem;
+  inset-block: 0;
+  margin-block: auto;
+  block-size: 2rem;
+  inline-size: 2rem;
+  padding: 0;
+  font-size: 1.25rem;
+}
+.dropZone {
+  display: grid;
+  gap: var(--lucarix-spacing-xs);
+  padding: var(--lucarix-spacing-md);
+  border: 1px dashed var(--lucarix-color-border-strong);
+  border-radius: var(--lucarix-radius-md);
+  background: var(--lucarix-color-surface);
+}
+.dragging {
+  border-color: var(--lucarix-color-primary);
+  background: var(--lucarix-color-surface-muted);
+}
+.dropHint,
+.fileInput {
+  font: var(--lucarix-font-size-sm) / 1.4 var(--lucarix-font-family-body);
+}
+.dropHint {
+  color: var(--lucarix-color-foreground-muted);
+}
+.fileInput {
+  inline-size: 100%;
+  color: var(--lucarix-color-foreground);
+}
+.fileInput::file-selector-button {
+  margin-inline-end: var(--lucarix-spacing-sm);
+  min-block-size: 2rem;
+  padding: var(--lucarix-spacing-xs) var(--lucarix-spacing-sm);
+  border: 1px solid var(--lucarix-color-border-strong);
+  border-radius: var(--lucarix-radius-sm);
+  background: var(--lucarix-color-surface-muted);
+  color: var(--lucarix-color-foreground);
+  font: inherit;
+}
+
+.layer,
+.tooltip {
+  box-sizing: border-box;
+  z-index: 50;
+  border: 1px solid var(--lucarix-color-border);
+  border-radius: var(--lucarix-radius-md);
+  background: var(--lucarix-color-surface);
+  color: var(--lucarix-color-foreground);
+  box-shadow: 0 12px 36px rgb(7 13 23 / 20%);
+  font: var(--lucarix-font-size-sm) / 1.45 var(--lucarix-font-family-body);
+  overflow-wrap: anywhere;
+}
+.popover {
+  max-inline-size: min(
+    24rem,
+    var(--radix-popover-content-available-width, calc(100vw - 1.5rem))
+  );
+  max-block-size: var(--radix-popover-content-available-height, 85dvb);
+  overflow: auto;
+  padding: var(--lucarix-spacing-md);
+}
+.tooltip {
+  z-index: 51;
+  max-inline-size: min(
+    17rem,
+    var(--radix-tooltip-content-available-width, calc(100vw - 1.5rem))
+  );
+  padding: var(--lucarix-spacing-xs) var(--lucarix-spacing-sm);
+}
+.dropdown {
+  min-inline-size: min(
+    11rem,
+    var(--radix-dropdown-menu-content-available-width, 100%)
+  );
+  max-inline-size: var(
+    --radix-dropdown-menu-content-available-width,
+    calc(100vw - 1.5rem)
+  );
+  max-block-size: var(--radix-dropdown-menu-content-available-height, 85dvb);
+  overflow: auto;
+  padding: var(--lucarix-spacing-xs);
+}
+.menuItem,
+.navTrigger,
+.navList a {
+  display: block;
+  box-sizing: border-box;
+  padding: var(--lucarix-spacing-xs) var(--lucarix-spacing-sm);
+  border: 0;
+  border-radius: var(--lucarix-radius-sm);
+  background: transparent;
+  color: var(--lucarix-color-foreground);
+  font: var(--lucarix-font-size-sm) / 1.5 var(--lucarix-font-family-body);
+  text-decoration: none;
+}
+.menuItem {
+  cursor: default;
+}
+.menuItem[data-highlighted],
+.navTrigger:hover,
+.navTrigger[data-state="open"],
+.navList a:hover {
+  background: var(--lucarix-color-surface-muted);
+}
+.menuItem[data-disabled] {
+  opacity: 0.55;
+}
+.menuSeparator {
+  block-size: 1px;
+  margin: var(--lucarix-spacing-xs) 0;
+  background: var(--lucarix-color-border);
+}
+.sheet:is([data-edge="start"], [data-edge="end"]) {
+  inline-size: min(26rem, 100%);
+  block-size: 100dvb;
+  max-block-size: 100dvb;
+  margin: 0;
+  border-radius: 0;
+}
+.sheet[data-edge="start"] {
+  inset-inline-end: auto;
+}
+.sheet[data-edge="end"] {
+  inset-inline-start: auto;
+}
+.sheet[data-edge="bottom"] {
+  inset-block-start: auto;
+  inline-size: min(36rem, 100%);
+  max-block-size: 85dvb;
+  margin-block: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  padding-block-end: max(
+    var(--lucarix-spacing-xl),
+    env(safe-area-inset-bottom)
+  );
+}
+.navMenu {
+  position: relative;
+}
+.navList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lucarix-spacing-xs);
+}
+.navMenu[data-orientation="vertical"] .navList {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.navContent {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  inline-size: min(17rem, 100%);
+  padding: var(--lucarix-spacing-xs);
+}
+
+.calendar {
+  inline-size: min(100%, 23rem);
+  color: var(--lucarix-color-foreground);
+}
+.calendarHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--lucarix-spacing-xs);
+  margin-block-end: var(--lucarix-spacing-xs);
+  text-align: center;
+}
+.calendarHeader p {
+  margin: 0;
+  font-weight: var(--lucarix-font-weight-semibold);
+}
+.calendarArrow {
+  display: inline-block;
+  font-size: 1.25em;
+}
+.calendarArrow:dir(rtl) {
+  transform: scaleX(-1);
+}
+.calendarTable {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-spacing: 2px;
+  text-align: center;
+}
+.calendarTable :is(th, td) {
+  padding: 0;
+}
+.calendarTable th {
+  color: var(--lucarix-color-foreground-muted);
+  font: var(--lucarix-font-size-xs) / 1.5 var(--lucarix-font-family-body);
+  overflow-wrap: anywhere;
+}
+.calendarDay {
+  inline-size: 100%;
+  padding-inline: 0;
+}
+.calendarDay[aria-current="date"] {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.datePopover {
+  inline-size: min(
+    22rem,
+    var(--radix-popover-content-available-width, calc(100vw - 1.5rem))
+  );
+}
+
+:is(.tableScroll, .slider, .fileInput, .navTrigger, .navList a):focus-visible {
+  outline: 2px solid var(--lucarix-color-focus-ring);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .menuItem[data-highlighted],
+  .navTrigger[data-state="open"],
+  .step[data-state="current"] {
+    outline: 1px solid Highlight;
+  }
+}

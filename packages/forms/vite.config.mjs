@@ -1,0 +1,19 @@
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  build: {
+    lib: {
+      entry: {
+        index: "src/index.ts",
+        web: "src/web.ts",
+        native: "src/native.ts",
+      },
+      formats: ["es"],
+    },
+    minify: false,
+    rolldownOptions: {
+      external: [/^react(?:\/|$)/],
+      output: { banner: '"use client";' },
+    },
+  },
+});
