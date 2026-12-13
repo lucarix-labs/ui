@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ComponentRef, ReactNode, RefObject } from "react";
 import {
   AccessibilityInfo,
@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useTheme } from "../providers/theme-provider.js";
+import { ModalInsets } from "../providers/modal-insets.js";
 import { Heading } from "./typography.js";
 
 type FocusTarget = ComponentRef<typeof View> | ComponentRef<typeof Heading>;
@@ -71,6 +72,7 @@ export function ModalSurface({
   direction = I18nManager.isRTL ? "rtl" : "ltr",
 }: ModalSurfaceProps) {
   const { theme, reducedMotion } = useTheme();
+  const insets = useContext(ModalInsets);
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const heading = useRef<ComponentRef<typeof Heading> | null>(null);
   const previousOpen = useRef(false);
@@ -89,6 +91,9 @@ export function ModalSurface({
   }, [open, restoreFocus]);
 
   const drawer = placement === "start" || placement === "end";
+  const edgePanel = (drawer || placement === "bottom") && insets !== null;
+  const edgePadding = (inset: number) =>
+    theme.spacing.xl + (Number.isFinite(inset) ? Math.max(0, inset) : 0);
   const positioned: ViewStyle = drawer
     ? { alignSelf: placement === "start" ? "flex-start" : "flex-end" }
     : placement === "bottom"
@@ -123,6 +128,8 @@ export function ModalSurface({
     <Modal
       transparent
       visible={open}
+      statusBarTranslucent={edgePanel}
+      navigationBarTranslucent={edgePanel}
       animationType={reducedMotion ? "none" : "fade"}
       onRequestClose={onClose}
       onDismiss={restoreFocus}
@@ -175,6 +182,16 @@ export function ModalSurface({
             },
             drawer && styles.drawer,
             placement === "bottom" && styles.bottom,
+            edgePanel && {
+              paddingBottom: edgePadding(insets.bottom),
+              paddingTop: edgePadding(drawer ? insets.top : 0),
+              paddingStart: edgePadding(
+                direction === "rtl" ? insets.right : insets.left,
+              ),
+              paddingEnd: edgePadding(
+                direction === "rtl" ? insets.left : insets.right,
+              ),
+            },
             positioned,
             style,
           ]}

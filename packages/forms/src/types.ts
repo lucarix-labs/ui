@@ -18,13 +18,35 @@ export type FormValidator<Values extends object> = (
 
 export type FormSubmitter<Values extends object> = FormValidator<Values>;
 
+export type FieldRules<Values extends object> = {
+  [Name in FieldName<Values>]?: (
+    value: Values[Name],
+    values: Readonly<Values>,
+    context: FormContext,
+  ) => MaybePromise<string | undefined | void>;
+};
+
 export type FormStatus =
   "idle" | "submitting" | "invalid" | "success" | "failed";
 export type SubmitResult =
   "busy" | "cancelled" | "invalid" | "success" | "failed";
 
+export interface FormStep<Values extends object> {
+  id: string;
+  label: string;
+  fields: readonly FieldName<Values>[];
+  when?: (values: Readonly<Values>) => boolean;
+}
+
+export type FieldConditions<Values extends object> = {
+  [Name in FieldName<Values>]?: (values: Readonly<Values>) => boolean;
+};
+
 export interface UseFormOptions<Values extends object> {
   initialValues: Values;
+  steps?: readonly FormStep<Values>[];
+  visibleWhen?: FieldConditions<Values>;
+  rules?: FieldRules<Values>;
   validate?: FormValidator<Values>;
   mode?: "submit" | "blur" | "change";
   validationErrorMessage?: string;
@@ -58,6 +80,18 @@ export interface FormController<Values extends object> {
   readonly values: Readonly<Values>;
   readonly errors: FormErrors<Values>;
   readonly status: FormStatus;
+  readonly step: FormStep<Values> | undefined;
+  readonly stepIndex: number;
+  readonly stepCount: number;
+  readonly isLastStep: boolean;
+  readonly summary: readonly {
+    name: FieldName<Values>;
+    message: string;
+    focus: () => void;
+  }[];
+  isVisible(name: FieldName<Values>): boolean;
+  nextStep(): Promise<boolean>;
+  previousStep(): void;
   readonly submitCount: number;
   readonly isDirty: boolean;
   readonly isValidating: boolean;

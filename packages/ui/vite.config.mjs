@@ -23,10 +23,10 @@ export default defineConfig({
     },
     rolldownOptions: {
       external: [
-        "@lucarix/hooks/web",
+        /^@lucarix\/hooks(?:\/|$)/,
         "@lucarix/tokens",
         "clsx",
-        /^react(?:\/|$)/,
+        /^react(?:-dom)?(?:\/|$)/,
         /^@radix-ui\//,
       ],
       output: { banner: '"use client";' },

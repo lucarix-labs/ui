@@ -44,4 +44,40 @@ Use forms mode to check validation, focus, repeatable recipients, save and reset
 
     .\apps\native-demo\scripts\smoke-android.ps1 -Serial emulator-5554 -FormsOnly
 
-Use the emulator serial shown by adb devices. Start iOS on macOS with Xcode and the template's CocoaPods dependencies installed, then run npm run ios -w @lucarix/native-demo.
+### Component Studio
+
+Choose **Try Component Studio** in Delivery preferences. The Form tab demonstrates a conditional two-step flow. Fields previews codes, passwords, international phones, amounts and date ranges. Theme changes density, radius, preset and light or dark mode. Icons lets you search and change stroke, size and color. Use `-StudioOnly` with the smoke script for the dedicated device test.
+
+### Physical Android testing
+
+Use the exact serial from `adb devices` for a USB or wireless connection. Keep the phone unlocked and available for taps and keyboard input. The tests install the demo for the active profile, restart it and use simulated report data. The extended test puts a temporary text file in Downloads, selects only that fixture with the system document picker and removes it afterward.
+
+From `apps/native-demo/android`, build for the phone's CPU. An ARM64 phone needs the following version of the release command.
+
+    .\gradlew.bat :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+Run the tests from the repository root in PowerShell. Replace the serial before running.
+
+    $phone = '<connected-device-serial>'
+    $smoke = '.\apps\native-demo\scripts\smoke-android.ps1'
+    & $smoke -Serial $phone -PhysicalDevice
+    & $smoke -Serial $phone -PhysicalDevice -SkipInstall -FormsOnly
+    & $smoke -Serial $phone -PhysicalDevice -SkipInstall -FieldsOnly
+    & $smoke -Serial $phone -PhysicalDevice -SkipInstall -ChartsOnly
+    & $smoke -Serial $phone -PhysicalDevice -SkipInstall -AdvancedOnly
+    & $smoke -Serial $phone -PhysicalDevice -SkipInstall -ExtendedOnly
+
+`-FieldsOnly` is a separate check for the new preferences fields. It enters an invalid address, checks the inline error and correction, opens the second page of time zones, searches while the keyboard is visible, selects a result, clears the field and restores the default.
+
+Use `-SkipInstall` only when the intended APK is already installed. The phone checks stop on an unexpected foreground window. Return to the demo before retrying a failed flow. To check the five original flows in one session, run `& $smoke -Serial $phone -PhysicalDevice -SkipInstall -All`. Add `-UseOpenDemo` to start from a freshly opened preferences screen without restarting the app.
+
+For a debug run without release credentials, build with `.\gradlew.bat :app:assembleDebug -PreactNativeArchitectures=arm64-v8a` from the Android directory. From the repository root start Metro with `npm run start -w @lucarix/native-demo -- --host 127.0.0.1`. Use a second PowerShell window at the root, set `$phone` and `$smoke` as above and run the following in place of the first test command.
+
+    adb -s $phone reverse --no-rebind tcp:8081 tcp:8081
+    & $smoke -Serial $phone -PhysicalDevice -Apk '.\apps\native-demo\android\app\build\outputs\apk\debug\app-debug.apk'
+
+Run the remaining flows with `-SkipInstall`. If you created the port mapping, remove it afterward with `adb -s $phone reverse --remove tcp:8081` and stop Metro. A debug run does not validate release signing or standalone startup.
+
+### iOS
+
+Start iOS on macOS with Xcode and the template's CocoaPods dependencies installed, then run `npm run ios -w @lucarix/native-demo`.

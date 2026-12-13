@@ -3,9 +3,12 @@ export default {
   trailingSlash: true,
   transpilePackages: [
     "@lucarix/ui",
+    "@lucarix/icons",
     "@lucarix/tokens",
     "@lucarix/web-demo",
     "@lucarix/charts",
     "@lucarix/forms",
+    "@lucarix/hooks",
   ],
+  devIndicators: false,
 };

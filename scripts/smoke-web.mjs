@@ -21,6 +21,8 @@ const contentTypes = {
   ".json": "application/json",
   ".xml": "application/xml",
   ".txt": "text/plain; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".png": "image/png",
 };
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const docsRoot = join(repo, "apps/docs/out");
@@ -395,6 +397,12 @@ async function checkAdvancedPlayground(page) {
   await page.mouse.down();
   await page.mouse.move(x + 60, y, { steps: 4 });
   await page.mouse.up();
+  // Wait for the last pointermove to commit before reading the controlled value.
+  await page.waitForFunction(
+    (el) => Number(el.getAttribute("aria-valuenow")) > 50,
+    await divider.elementHandle(),
+    { timeout: 4000 },
+  );
   assert.ok(Number(await divider.getAttribute("aria-valuenow")) > 50);
   const panel = section.getByRole("separator", {
     name: "Resize export summary",
@@ -635,45 +643,215 @@ async function checkFormsPlayground(page) {
   await first.waitFor({ state: "detached" });
 }
 
+async function checkFieldStudio(page) {
+  const form = page.getByRole("form", { name: "Invite preview" });
+  const email = form.getByRole("textbox", { name: "Work email" });
+  const team = form.getByRole("combobox", { name: "Team" });
+  await email.fill("invalid");
+  assert.equal(await form.getByRole("alert").count(), 0);
+  // Blur must not move the next control out from under the pointer.
+  await team.click();
+  const search = page.getByRole("combobox", { name: "Search team" });
+  await search.waitFor();
+  await form.getByRole("alert").waitFor();
+  assert.equal(await email.getAttribute("aria-invalid"), "true");
+  await search.press("PageDown");
+  await page.getByText("Page 2 of 2").waitFor();
+  await search.fill("engi");
+  await search.press("Enter");
+  await search.waitFor({ state: "hidden" });
+  assert.equal(await team.innerText(), "Engineering");
+  await email.fill("person@example.test");
+  await form.getByRole("button", { name: "Preview invite" }).click();
+  await form.getByText("person@example.test → Engineering").waitFor();
+  await page.getByRole("button", { name: "Above", exact: true }).click();
+  await page.getByRole("switch", { name: "Character count" }).check();
+  await page.getByRole("button", { name: "Form color gold" }).click();
+  await page.getByRole("button", { name: "React Native", exact: true }).click();
+  const code = page.getByRole("tabpanel").locator("code");
+  assert.match(await code.innerText(), /@lucarix\/native/);
+  assert.match(await code.innerText(), /preset="gold"/);
+  assert.match(await code.innerText(), /labelPlacement="outside"/);
+  assert.match(await code.innerText(), /showCount/);
+  await page.getByRole("button", { name: "React", exact: true }).click();
+  assert.match(await code.innerText(), /@lucarix\/ui/);
+  await page.getByRole("button", { name: "Reset field studio" }).click();
+  assert.equal(await email.inputValue(), "");
+  await email.fill("person@example.test");
+  await form.getByRole("button", { name: "Preview invite" }).click();
+  await form.getByText("Choose a team for the invitation.").waitFor();
+  assert.equal(
+    await team.evaluate((el) => document.activeElement === el),
+    true,
+  );
+  await page.getByRole("button", { name: "Reset field studio" }).click();
+}
+
+async function checkComponentStudio(page) {
+  const studio = page.locator("#studio");
+  const click = async (name) =>
+    studio.getByRole("button", { name, exact: true }).click();
+  const select = async (name) => {
+    const menu = studio.getByRole("combobox", { name: "Choose component" });
+    if (await menu.isVisible()) await menu.selectOption({ label: name });
+    else await click(name);
+  };
+  const getCode = () => studio.locator("code").innerText();
+  const control = (name) => studio.getByRole("textbox", { name, exact: true });
+  await click("Continue");
+  await studio.getByText("Check these fields").waitFor();
+  await click("Choose at least one team.");
+  const team = studio.getByRole("combobox", { name: "Teams", exact: true });
+  assert.ok(await team.evaluate((el) => document.activeElement === el));
+  await team.click();
+  const search = page.getByRole("combobox", {
+    name: "Search teams",
+    exact: true,
+  });
+  await search.press("Enter");
+  await search.press("PageDown");
+  await search.fill("supp");
+  await search.press("Enter");
+  await page
+    .getByRole("dialog", { name: "Teams" })
+    .getByRole("button", { name: "Done", exact: true })
+    .click();
+  await click("Remove Design");
+  await click("Continue");
+  await studio.getByRole("checkbox", { name: "Send SMS updates" }).check();
+  await control("Mobile number").fill("+91 98765 43210");
+  await studio.getByRole("checkbox", { name: "Send SMS updates" }).uncheck();
+  await control("Work email").fill("studio@example.test");
+  await click("Back");
+  await studio.getByRole("button", { name: "Remove Support" }).waitFor();
+  await click("Continue");
+  assert.equal(await control("Work email").inputValue(), "studio@example.test");
+  await click("Preview project");
+  await studio.getByText("Preview complete").waitFor();
+  await click("Start again");
+  await studio.getByRole("combobox", { name: "Currency" }).selectOption("USD");
+  await click("Get code");
+  await click("React Native");
+  assert.match(await getCode(), /lucarix\/native/);
+  assert.match(await getCode(), /USD/);
+  await click("Preview");
+  await select("OTP Input");
+  await control("Verification code").fill("0-12 345");
+  assert.equal(await control("Verification code").inputValue(), "012345");
+  await select("Password Input");
+  await click("Show New password");
+  await click("Hide New password");
+  await select("Currency Input");
+  const amount = control("Budget");
+  await amount.fill("123456.78");
+  await amount.blur();
+  assert.equal(await amount.inputValue(), "₹1,23,456.78");
+  await select("Phone Input");
+  await control("Mobile number").fill("99888 77777");
+  assert.equal(await control("Mobile number").inputValue(), "+919988877777");
+  await select("Date Range Picker");
+  await studio.getByRole("button", { name: /Start date/ }).click();
+  await page.keyboard.press("Escape");
+  await select("Button");
+  await click("Save changes");
+  await click("Undo save");
+  await click("Themes");
+  await studio.getByRole("button", { name: /^gold$/i }).click();
+  await studio
+    .getByRole("combobox", { name: "Density" })
+    .selectOption("compact");
+  await click("Get code");
+  assert.match(await getCode(), /compact/);
+  const download = async (name, filename) => {
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      click(name),
+    ]);
+    assert.equal(file.suggestedFilename(), filename);
+    assert.equal(await file.failure(), null);
+  };
+  await download("Download theme", "lucarix-theme.ts");
+  await click("Icons");
+  await studio
+    .getByRole("searchbox", { name: "Search icons" })
+    .fill("calendar");
+  await click("Choose Calendar");
+  await download("Download SVG", "calendar.svg");
+  await click("Get code");
+  assert.match(await getCode(), /Calendar/);
+  await click("React");
+  assert.match(await getCode(), /from "@lucarix\/icons"/);
+  await click("Components");
+  await click("Reset studio");
+  await select("Project Form");
+}
+
 async function checkHomePreview(page) {
+  await checkComponentStudio(page);
+  await checkFieldStudio(page);
   const preview = page.getByRole("region", { name: "Report settings" });
-  const theme = page.locator("[data-lucarix-theme]").filter({ has: preview });
-  const dark = preview.getByRole("switch", { name: "Dark mode" });
-  const summary = preview.getByRole("switch", { name: "Include a summary" });
-  const recipient = preview.getByRole("textbox", { name: "Report recipient" });
-  const frequency = preview.getByRole("combobox", {
+  const theme = page.locator(".docs-theme");
+  const chart = page.getByRole("img", { name: "Sample revenue" });
+  const period = page.getByRole("combobox", { name: "Revenue period" });
+  await period.selectOption("month");
+  await page.getByText("$83,930", { exact: true }).waitFor();
+  await period.selectOption("week");
+  await page.getByText("$24,970", { exact: true }).waitFor();
+  const ink = () =>
+    chart.locator("path[stroke]").first().getAttribute("stroke");
+  const original = await ink();
+  await page.getByRole("button", { name: "Use emerald theme" }).click();
+  assert.notEqual(await ink(), original);
+  const direction = page.getByRole("button", {
+    name: "RTL (right-to-left preview)",
+  });
+  await direction.click();
+  assert.equal(
+    await chart.evaluate((node) => getComputedStyle(node).direction),
+    "rtl",
+  );
+  await direction.click();
+  await preview.getByRole("switch", { name: "Include a summary" }).check();
+  const review = preview.getByRole("button", { name: "Review settings" });
+  await review.click();
+  const dialog = page.getByRole("dialog", { name: "Report delivery" });
+  const recipient = dialog.getByRole("textbox", { name: "Report recipient" });
+  const frequency = dialog.getByRole("combobox", {
     name: "Delivery frequency",
   });
-  const save = preview.getByRole("button", { name: "Save preview" });
-
-  assert.equal(await theme.getAttribute("data-lucarix-theme"), "light");
+  const save = dialog.getByRole("button", { name: "Save preview" });
   await recipient.fill("invalid-address");
   await save.click();
   assert.equal(
     await recipient.evaluate((input) => input.validity.typeMismatch),
     true,
   );
-  assert.equal(
-    await preview.getByRole("status").textContent(),
-    "Changes apply to this preview.",
-  );
   await recipient.fill("team@example.test");
   await frequency.selectOption("monthly");
-  await summary.uncheck();
-  await dark.press("Space");
+  await save.click();
+  await page.getByText("Preview saved.", { exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Use dark mode" }).press("Space");
   assert.equal(await theme.getAttribute("data-lucarix-theme"), "dark");
+  await review.click();
   assert.equal(await recipient.inputValue(), "team@example.test");
   assert.equal(await frequency.inputValue(), "monthly");
-  assert.equal(await summary.isChecked(), false);
-  await save.click();
-  await preview.getByText("Preview saved.", { exact: true }).waitFor();
-  await dark.press("Space");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Use light mode" }).click();
   assert.equal(await theme.getAttribute("data-lucarix-theme"), "light");
-  await preview.getByText("Preview saved.", { exact: true }).waitFor();
+  await page.getByRole("tab", { name: "DataGrid" }).click();
+  await page.getByRole("button", { name: "Rows", exact: true }).click();
+  await page.locator('th[aria-sort="ascending"]').waitFor();
+  assert.match(
+    await page.getByRole("tabpanel").locator("code").innerText(),
+    /const reports/,
+  );
+  await page.getByRole("tab", { name: "Calendar" }).click();
 }
 
 async function checkMobileHome(page, docs) {
   await page.goto(docs, { waitUntil: "networkidle" });
+  await checkComponentStudio(page);
   const menu = page.locator(".mobile-navigation");
   const trigger = menu.locator("summary");
   const mobileLinks = menu.getByRole("link");
@@ -683,7 +861,7 @@ async function checkMobileHome(page, docs) {
   assert.equal(await page.locator(".desktop-navigation").isVisible(), false);
   assert.equal(await overflow(), false);
   await trigger.press("Enter");
-  assert.equal(await mobileLinks.count(), 4);
+  assert.equal(await mobileLinks.count(), 5);
   await page.keyboard.press("Tab");
   const start = menu.getByRole("link", { name: "Get started" });
   assert.equal(
@@ -699,7 +877,8 @@ async function checkMobileHome(page, docs) {
 
   await trigger.tap();
   await menu.getByRole("link", { name: "Components" }).tap();
-  await page.waitForURL("**/#components");
+  await page.waitForURL("**/components/");
+  await page.getByRole("searchbox", { name: "Search components" }).waitFor();
   assert.equal(await menu.getAttribute("open"), null);
   await trigger.tap();
   await menu.getByRole("link", { name: "Examples" }).tap();
@@ -710,18 +889,13 @@ async function checkMobileHome(page, docs) {
   await page.waitForURL("**/#start");
   assert.equal(await menu.getAttribute("open"), null);
 
-  const preview = page.getByRole("region", { name: "Report settings" });
-  const dark = preview.getByRole("switch", { name: "Dark mode" });
-  await dark.tap();
-  assert.equal(await dark.isChecked(), true);
-  await dark.tap();
-  assert.equal(await dark.isChecked(), false);
-
+  await page.getByRole("button", { name: "Use dark mode" }).tap();
+  await page.getByRole("button", { name: "Use light mode" }).tap();
   await page.setViewportSize({ width: 320, height: 700 });
   await trigger.tap();
   assert.equal(await overflow(), false);
   await trigger.tap();
-  await page.setViewportSize({ width: 768, height: 900 });
+  await page.setViewportSize({ width: 820, height: 900 });
   assert.equal(await page.locator(".desktop-navigation").isVisible(), true);
   assert.equal(await overflow(), false);
 }
@@ -740,14 +914,27 @@ async function checkBrowser(profile, docs, demo) {
       const origin = new URL(route.request().url()).origin;
       return origins.includes(origin) ? route.continue() : route.abort();
     };
+    const checkResponse = (response) => {
+      if (response.status() >= 400)
+        recordError(response.status() + " " + response.url());
+    };
+    page.on("response", checkResponse);
     page.on("pageerror", recordError);
     await page.route("**/*", restrictRequests);
     await page.goto(docs, { waitUntil: "networkidle" });
     await page
-      .getByRole("heading", { name: "Build with Lucarix UI" })
+      .getByRole("heading", { name: "Build for web and mobile." })
       .waitFor();
     assert.equal(await page.locator(".desktop-navigation").isVisible(), true);
     await checkHomePreview(page);
+    await page.getByRole("link", { name: "Browse components" }).click();
+    await page.getByLabel("Platform", { exact: true }).selectOption("native");
+    const query = page.getByRole("searchbox", { name: "Search components" });
+    await query.fill("AppBar");
+    await page.getByRole("link", { name: /AppBar Navigation/ }).waitFor();
+    await query.fill("chart");
+    await page.getByRole("link", { name: /AreaChart Charts/ }).waitFor();
+    await page.getByRole("button", { name: "Reset filters" }).click();
 
     await page
       .getByRole("searchbox", { name: "Search components" })
@@ -761,7 +948,12 @@ async function checkBrowser(profile, docs, demo) {
       .getByRole("heading", { name: "Foundation playground" })
       .waitFor();
     await page.setViewportSize({ width: 360, height: 800 });
+    // Wait for hydration on the standalone playground before changing its controlled select.
+    await page.waitForLoadState("networkidle");
     await page.getByLabel("Color mode").selectOption("dark");
+    await page
+      .locator('.lucarix-playground[data-lucarix-theme="dark"]')
+      .waitFor();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(() => {
       const scope = document.querySelector(".lucarix-playground");
@@ -860,6 +1052,7 @@ async function checkBrowser(profile, docs, demo) {
       hasTouch: true,
     });
     mobile.on("pageerror", recordError);
+    mobile.on("response", checkResponse);
     await mobile.route("**/*", restrictRequests);
     await checkMobileHome(mobile, docs);
     await mobile.close();
@@ -872,13 +1065,20 @@ async function checkBrowser(profile, docs, demo) {
       colorScheme: "light",
     });
     audit.on("pageerror", recordError);
+    audit.on("response", checkResponse);
     await audit.route("**/*", restrictRequests);
     await audit.goto(docs, { waitUntil: "networkidle" });
     await checkAccessibility(audit, "Documentation home");
-    await audit
-      .locator('[aria-labelledby="report-preview-title"] input[role="switch"]')
-      .first()
-      .check();
+    await audit.getByRole("textbox", { name: "Work email" }).fill("invalid");
+    await audit.getByRole("combobox", { name: "Team", exact: true }).click();
+    await audit.getByRole("combobox", { name: "Search team" }).waitFor();
+    await checkAccessibility(
+      audit,
+      "Searchable picker with an invalid email at 360px",
+    );
+    await audit.keyboard.press("Escape");
+    await audit.getByRole("button", { name: "Reset field studio" }).click();
+    await audit.locator(".site-tools button").first().click();
     await audit.locator(".mobile-navigation summary").click();
     await checkAccessibility(
       audit,
@@ -910,6 +1110,25 @@ async function checkBrowser(profile, docs, demo) {
     await audit.locator('#forms button[type="submit"]').click();
     await audit.locator('#forms input[aria-invalid="true"]').first().waitFor();
     await checkAccessibility(audit, "Forms validation errors at 360px");
+    for (const slug of [
+      "accordion",
+      "input",
+      "select",
+      "keyboard-aware-container",
+      "data-grid",
+      "area-chart",
+    ]) {
+      await audit.goto(`${docs}/components/${slug}/`, {
+        waitUntil: "networkidle",
+      });
+      assert.ok(
+        await audit.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+        `${slug} should fit the mobile viewport`,
+      );
+      await checkAccessibility(audit, `${slug} reference at 360px`);
+    }
     await audit.close();
     assert.deepEqual(errors, []);
   } finally {
@@ -926,7 +1145,17 @@ try {
   const routes = await readdir(join(docsRoot, "components"), {
     withFileTypes: true,
   });
-  assert.equal(routes.filter((entry) => entry.isDirectory()).length, 56);
+  const pages = routes.filter(
+    (entry) => entry.isDirectory() && !entry.name.startsWith("__next."),
+  );
+  assert.equal(pages.length, 76);
+  for (const page of pages) {
+    const html = await readFile(
+      join(docsRoot, "components", page.name, "index.html"),
+      "utf8",
+    );
+    assert.ok(html.includes("Key props"), page.name);
+  }
   const docs = await serve(docsRoot);
   servers.push(docs);
   const demo = await serve(demoRoot);
@@ -937,6 +1166,9 @@ try {
     "/sitemap.xml",
     "/llms.txt",
     "/examples/",
+    "/components/",
+    "/components/app-bar/",
+    "/components/area-chart/",
   ]) {
     const response = await fetch(docs.url + asset);
     assert.equal(response.status, 200, asset);

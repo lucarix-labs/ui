@@ -81,9 +81,10 @@ const darkColors = /* @__PURE__ */ Object.freeze({
   foregroundMuted: "#CBD5E1",
   border: "#2B3A53",
   borderStrong: "#7D8CA2",
-  primary: "#D96668",
-  primaryHover: "#E87980",
-  primaryPressed: "#F08D94",
+  // Lift Lucarix coral for small text on surfaceMuted. Keep the brand ring.
+  primary: "#E87980",
+  primaryHover: "#F08D94",
+  primaryPressed: "#FFADB0",
   onPrimary: "#0B1220",
   focusRing: "#D96668",
   success: "#86EFAC",

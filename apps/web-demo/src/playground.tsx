@@ -83,7 +83,7 @@ function colorOverrides(accent: string): ThemeOverridesByScheme | undefined {
 
 export function Playground() {
   const [mode, setMode] = useState<ThemeMode>("system");
-  const [preset, setPreset] = useState<ThemePreset>("ocean");
+  const [preset, setPreset] = useState<ThemePreset>("lucarix");
   const [density, setDensity] = useState<ThemeDensity>("comfortable");
   const [accent, setAccent] = useState("");
   const [notes, setNotes] = useState("");
@@ -261,10 +261,9 @@ export function Playground() {
                       <Stack gap="lg">
                         <div className="lui-fields">
                           <Stack gap="xs">
-                            <Label required htmlFor="lui-email">
-                              Report recipient
-                            </Label>
                             <Input
+                              label="Report recipient"
+                              labelPlacement="inside"
                               id="lui-email"
                               type="email"
                               defaultValue="reports@example.test"
@@ -272,8 +271,10 @@ export function Playground() {
                             />
                           </Stack>
                           <Stack gap="xs">
-                            <Label htmlFor="lui-notes">Delivery notes</Label>
                             <Textarea
+                              label="Delivery notes"
+                              maxLength={240}
+                              showCount
                               id="lui-notes"
                               rows={2}
                               placeholder="Instructions for your team"

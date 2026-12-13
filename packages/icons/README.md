@@ -57,9 +57,13 @@ The native entry supports React Native 0.88 and `react-native-svg` 15.13 or late
 
 ## Catalog
 
-- Navigation: `ArrowLeft`, `ArrowRight`, `ChevronDown`, `ChevronRight`, `Globe`.
-- Actions: `Close`, `Download`, `Plus`, `RotateCcw`, `Settings`.
-- Status and appearance: `Bell`, `Check`, `CircleAlert`, `Info`, `Mail`, `Moon`, `Sun`.
+All 64 icons share the same geometry across targets. Open **Icons** in Component Studio to adjust size, stroke and color, download SVG or copy the React or React Native component.
+
+- **Navigation** includes `ArrowLeft`, `ArrowRight`, `ChevronDown`, `ChevronLeft`, `ChevronRight`, `ChevronUp`, `Globe`, `Home`, `Link`, `MapPin`, `Menu`.
+- **Actions** includes `Check`, `Close`, `Copy`, `Download`, `Filter`, `Minus`, `Pencil`, `Play`, `Plus`, `RotateCcw`, `Search`, `Send`, `Settings`, `Sliders`, `Trash`, `Upload`.
+- **Accounts and forms** includes `Calendar`, `Clock`, `CreditCard`, `Eye`, `EyeOff`, `Key`, `Lock`, `Mail`, `Phone`, `ShieldCheck`, `User`, `Users`, `Wallet`.
+- **Content and status** includes `Bell`, `Bookmark`, `Briefcase`, `Camera`, `Chart`, `CheckCircle`, `CircleAlert`, `FileText`, `Folder`, `Heart`, `Info`, `Message`, `Star`.
+- **Design and development** includes `Bolt`, `Code`, `Grid`, `Layers`, `Monitor`, `Moon`, `Palette`, `Smartphone`, `Sparkles`, `Sun`, `Terminal`.
 
 ## Props
 

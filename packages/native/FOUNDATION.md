@@ -16,6 +16,53 @@ export function App({ children }: { children: React.ReactNode }) {
 }
 ```
 
+## Labels, feedback and search
+
+```tsx
+import { Input, Select, Stack, Textarea, ThemeProvider } from "@lucarix/native";
+
+const cities = [
+  { value: "maa", label: "Chennai", keywords: ["Madras"] },
+  { value: "blr", label: "Bengaluru", keywords: ["Bangalore"] },
+  { value: "bom", label: "Mumbai" },
+  { value: "sin", label: "Singapore" },
+];
+
+export function Profile() {
+  return (
+    <ThemeProvider preset="lucarix">
+      <Stack gap="lg">
+        <Input
+          label="Email"
+          labelPlacement="inside"
+          type="email"
+          required
+          reserveErrorSpace
+          messages={{ email: "Use name@example.com." }}
+        />
+        <Select
+          label="Office"
+          labelPlacement="outside"
+          options={cities}
+          searchable
+          pageSize={3}
+          clearable
+        />
+        <Textarea label="Notes" maxLength={180} showCount />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+```
+
+The inside label takes a separate line inside the border. It remains visible with an empty value, a placeholder or autofill. Use either the field's `label` prop or a separate label. The label names the text input for accessibility. The error is included in the hint. Android exposes live error updates. Email sets the keyboard, capitalization and correction defaults. Explicit TextInput settings take precedence.
+
+- `Input`, `Textarea` and `SearchInput` accept `helperText`, `error`, `showCount`, `minLength`, `maxLength`, `validate`, `messages`, `reserveErrorSpace` and `onValueChange`. Reserve one line when a message could move the next tap target. Longer errors wrap.
+- Set `type="email"` for a single address. Empty values are allowed unless `required`. Syntax checks allow a local domain. Verify ownership separately if needed. Custom `validate(value)` returns a string or undefined. Set `validateOn` to `"blur"` (default), `"change"` or `"manual"`. Manual mode lets a form own the messages. Use `invalid` to style an error without adding a second message.
+- `Checkbox`, `Radio` and `Switch` accept `label` and `accentColor`. Use `onCheckedChange` for checkbox and radio. `Switch` follows the native `value` and `onValueChange` convention. Prefer a theme preset to change every color state together. Check the contrast of any custom color.
+- A picker accepts `value` or `defaultValue` and `onValueChange`. Clearing returns `null`. Use unique string values. Local search matches labels, values and optional keywords, ignoring case and accents. Override with `filterOption(option, query)`. Pass `labelPlacement` explicitly to display the label on the trigger. Omitting it preserves the existing accessibility name and modal heading. Use Android Back or Cancel to dismiss.
+- For remote pages, pass `options={[]}` or supply the initially selected option so its label is available before opening. `loadOptions({ query, page, pageSize, signal })` returns a promise for `{ options, total }`. The first page is 1. Report the filtered total. The loader owns filtering and paging. The default remote page size is 20. Pass the signal through to the request. Use `debounceMs` (default 250), `searchPlaceholder`, `emptyText`, `loadingText` and `loadErrorText` to tune the experience. The picker ignores stale responses and offers a retry on failure.
+
 ## Actions and fields
 
 | Component    | Props and accessibility                                                                                                                         |
@@ -236,3 +283,29 @@ export function Details() {
 ```
 
 Use native touch and accessibility navigation on Android and iOS. These components follow the app's native layout direction. Test VoiceOver and TalkBack with the screens that consume them, including custom colors and large system fonts.
+
+## Advanced inputs and selection
+
+```tsx
+import { Stack, CurrencyInput, PhoneInput, PasswordInput, OtpInput, MultiSelect, DateRangePicker } from "@lucarix/native";
+
+export function ProjectFields() {
+  const teams = ["Design", "Engineering", "Sales"].map(label => ({ label, value: label }));
+  return (
+    <Stack gap="md">
+      <CurrencyInput label="Budget" defaultValue="12500.50" currency="INR" locale="en-IN" />
+      <PhoneInput label="Phone" callingCode="+91" labelPlacement="inside" />
+      <PasswordInput label="Create password" autoComplete="new-password" minLength={12} />
+      <OtpInput label="Verification code" length={6} />
+      <MultiSelect label="Teams" options={teams} searchable pageSize={2} maxSelected={2} clearable />
+      <DateRangePicker label="Project dates" clearable />
+    </Stack>
+  );
+}
+```
+
+Keep money and verification codes as strings. An amount uses a dot for the decimal point in the model and local separators on screen. Phone checks cover international syntax and length. A pasted verification code keeps its initial zero. The application must verify submitted data and codes.
+
+The multi-select keeps an ordered array of values across searches and pages. Disabled items stay locked. Date ranges use `{ start, end }` with YYYY-MM-DD strings or null. A start moved beyond the end automatically clears the old end.
+
+For a stepped form, pass `form.summary` to `FormErrorSummary` and use the form package's `bindInput` and `bindMultiSelect`. Form rules own validation on bound inputs.

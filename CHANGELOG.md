@@ -2,7 +2,24 @@
 
 ## Unreleased
 
-- Shared tokens, six light and dark theme presets, and web and native theme providers.
+- Made Component Studio the home page editor with separate React and React Native examples and an Android and iOS demo screen.
+- Added seven shared field and feedback components. Added conditional steps, focusable field summaries and multi-select bindings to forms.
+- Expanded the icon set to 64 shared designs. Added theme and SVG downloads and preview controls for density, radius, color and stroke.
+
+- Added a live form on the home page with React and React Native examples generated from the selected settings.
+- Added persistent inside labels, email checks, custom rules, counters and reservable error space to text controls. Added labelled choices and accent overrides.
+- Added searchable single selection with local and remote pagination, request cancellation, retained selections and retry. HTML option children remain supported.
+- Added typed field rules and shared input and picker bindings to the forms package. In change mode edits now mark a field touched by default.
+- Made Lucarix the default in both demos, added the Gold preset and increased the dark primary text contrast.
+
+- Fixed Android system-bar overlap for action sheets, bottom sheets and drawers inside the native SafeArea component. Added physical device support to the Android smoke tests.
+
+- Redesigned the docs homepage with a working report preview, seven theme presets, RTL controls, live component examples and Android screenshots.
+- Added a searchable catalog with 76 reference pages, key props and copyable TSX. Web components and charts include live previews.
+- Added mobile reference checks and a second pass of the forms regression suite against the built package exports.
+- Updated the workspace dependency override for the SVG selector parser. Applications installing the native SVG peer manage their own lockfiles.
+
+- Shared tokens, seven light and dark theme presets, and web and native theme providers.
 - Twenty-five foundation components for React and Next.js and twenty-five native counterparts for React Native CLI and Expo consumers.
 - Static documentation, a React theme playground and a React Native CLI playground.
 - Seventeen shared outline icons for React, Next.js, and React Native, with examples in both playgrounds.

@@ -17,9 +17,11 @@ const basePadding = spacing.md;
 const panelBackground = denseOcean.colors.surface;
 ```
 
-The presets are `lucarix`, `minimal`, `midnight`, `ocean`, `emerald`, and `sunset`. Each has `light` and `dark` themes. `lightTheme` and `darkTheme` are shortcuts for the Lucarix pair. Apps select a color scheme using their platform's theme preference.
+The presets are `lucarix`, `minimal`, `gold`, `midnight`, `ocean`, `emerald`, and `sunset`. Each has `light` and `dark` themes. `lightTheme` and `darkTheme` are shortcuts for the Lucarix pair. Apps select a color scheme using their platform's theme preference.
 
 `resolveTheme({ colorScheme, preset, overrides, reducedMotion })` resolves a preset and optional overrides. A reduced-motion selection zeroes its durations while retaining other overrides. The web and native theme providers both use this resolver.
+
+The default preset uses Lucarix rose `#CB2957` in light mode. In dark mode it uses a lighter coral `#E87980` for readable text and keeps the original coral `#D96668` on focus rings. The Gold preset pairs `#855B08` with light surfaces and `#F4C95D` with dark surfaces.
 
 ## Token groups
 

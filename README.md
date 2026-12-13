@@ -1,6 +1,14 @@
-# LucarixUI
+# Lucarix UI
 
-LucarixUI is an npm monorepo for shared React and React Native components, design tokens, and icons.
+Lucarix UI is an npm monorepo for shared React and React Native components, design tokens, and icons.
+
+**Local preview.** Use the workspace while the first npm release is in preparation. The documentation includes 76 reference pages covering 63 web components, 54 native components (47 shared names), and six charts. The landing page imports components, icons, charts and themes directly from the local packages.
+
+Start in **Component Studio**. Try the two-step project form, change properties and use **Get code** for React or React Native. **Themes** exports a TypeScript configuration for both providers. **Icons** searches 64 shared designs and exports SVG or component code. Open **Try Component Studio** in the native demo to run the fields on a phone.
+
+Choose **Customize a form** on the home page. Try an incomplete email, search for a team and change the label position. The React and React Native views generate code using the current settings. The preview runs locally and sends no invitations.
+
+See the [field guide and roadmap](FIELD_GUIDE.md), [web fields](packages/ui/FOUNDATION.md#labels-feedback-and-search), [native fields](packages/native/FOUNDATION.md#labels-feedback-and-search) and [shared form bindings](packages/forms/README.md#one-form-for-lucarix-ui-and-lucarix-native).
 
 ## Workspace layout
 
@@ -17,7 +25,7 @@ LucarixUI is an npm monorepo for shared React and React Native components, desig
 | `packages/charts`  | `@lucarix/charts` React and native charts |
 | `packages/forms`   | `@lucarix/forms` React and native forms   |
 
-Use Node.js 24 LTS and npm 11. Run `npm install` from the repository root to link workspaces and install tooling from the shared lockfile.
+Use Node.js 24 (24.3 or newer) and npm 11. From the repository root, run `npm ci`, then `npm run build` and `npm run dev -w @lucarix/docs`. Build from the full checkout because the docs extract copyable code from both `apps/docs/app/web-examples.tsx` and `apps/native-demo/ReferenceExamples.tsx`.
 
 The [tokens workspace](packages/tokens/README.md) supplies themes to the [React and Next.js provider](packages/ui/README.md) and [React Native provider](packages/native/README.md).
 
@@ -25,7 +33,7 @@ The [icons workspace](packages/icons/README.md) ships named outline icons throug
 
 The [hooks workspace](packages/hooks/README.md) shares state hooks across platforms and supplies the web and native preference hooks used by the theme providers.
 
-Run `npm run verify` to build the packages, web playground and documentation, then check types, lint and tests. The documentation builds to `apps/docs/out` for local static hosting. For browser checks, run `npm run test:browser:install` once and `npm run test:browser` after a build. See [local validation](VALIDATION.md) for device and package checks.
+Run `npm run verify` to build all packages, the web playground and documentation, then check types, lint and tests. It also runs the forms suite against the generated package exports. The documentation builds to `apps/docs/out` for local static hosting. For browser checks, run `npm run test:browser:install` once and `npm run test:browser` after a build.
 
 | Local app          | Command                                   |
 | ------------------ | ----------------------------------------- |

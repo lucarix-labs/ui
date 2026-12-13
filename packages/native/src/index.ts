@@ -35,3 +35,5 @@ export type {
   StatusTone,
   TextSize,
 } from "./components/primitives.js";
+
+export * from "./components/advanced-fields.js";

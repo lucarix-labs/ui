@@ -1,4 +1,9 @@
-import { useDebouncedValue, useDisclosure, useToggle } from "@lucarix/hooks";
+import {
+  textRule,
+  useDebouncedValue,
+  useDisclosure,
+  useToggle,
+} from "@lucarix/hooks";
 import { useState } from "react";
 import { ScrollView, StatusBar, StyleSheet } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -53,12 +58,23 @@ import {
 import { ExtendedPlayground } from "./ExtendedPlayground";
 import { AdvancedPlayground } from "./AdvancedPlayground";
 import { ChartsPlayground } from "./ChartsPlayground";
+import { StudioPlayground } from "./StudioPlayground";
 import { FormsPlayground } from "./FormsPlayground";
 
 const regions = [
-  { value: "india", label: "Asia/Kolkata" },
+  {
+    value: "india",
+    label: "Asia/Kolkata",
+    keywords: ["Chennai", "Mumbai", "Delhi"],
+  },
   { value: "uk", label: "Europe/London" },
+  { value: "sg", label: "Asia/Singapore" },
+  { value: "jp", label: "Asia/Tokyo" },
+  { value: "au", label: "Australia/Sydney" },
+  { value: "us", label: "America/New_York" },
 ];
+const messages = { email: "Use name@company.com." };
+const validateEmail = textRule({ type: "email", required: true, messages });
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   name: { flexShrink: 1 },
@@ -67,7 +83,7 @@ const styles = StyleSheet.create({
 export function Playground() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider preset="ocean">
+      <ThemeProvider preset="lucarix">
         <ToastProvider>
           <Preferences />
         </ToastProvider>
@@ -95,6 +111,7 @@ function Preferences() {
   const [extended, setExtended] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [charts, setCharts] = useState(false);
+  const [studio, setStudio] = useState(false);
   const [forms, setForms] = useState(false);
   const draftNote = useDebouncedValue(note, 250).trim();
   const next = colorScheme === "light" ? "dark" : "light";
@@ -109,14 +126,14 @@ function Preferences() {
     setError(false);
   }
   function save() {
-    const valid =
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && region !== null;
+    const valid = !validateEmail(email) && region !== null;
     setError(!valid);
     if (valid) {
       setSaved((count) => count + 1);
       showNotice();
     }
   }
+  if (studio) return <StudioPlayground onBack={() => setStudio(false)} />;
   if (extended) return <ExtendedPlayground onBack={() => setExtended(false)} />;
   if (advanced) return <AdvancedPlayground onBack={() => setAdvanced(false)} />;
   if (charts) return <ChartsPlayground onBack={() => setCharts(false)} />;
@@ -139,6 +156,9 @@ function Preferences() {
             <Text tone="muted">
               Choose who receives workspace summaries and when they arrive.
             </Text>
+            <Button onPress={() => setStudio(true)}>
+              Try Component Studio
+            </Button>
             <Button variant="outline" onPress={() => setExtended(true)}>
               Try extended controls
             </Button>
@@ -196,29 +216,38 @@ function Preferences() {
               <TabsContent value="settings">
                 <Stack gap="lg">
                   <Stack gap="xs">
-                    <Label required>Report recipient</Label>
                     <Input
-                      accessibilityLabel="Report recipient"
-                      keyboardType="email-address"
-                      autoCapitalize="none"
+                      label="Report recipient"
+                      labelPlacement="inside"
+                      type="email"
+                      required
                       value={email}
-                      onChangeText={setEmail}
-                      invalid={error}
+                      onValueChange={setEmail}
+                      messages={messages}
+                      reserveErrorSpace
+                      error={error ? validateEmail(email) : undefined}
                     />
                   </Stack>
                   <Stack gap="xs">
-                    <Label>Timezone</Label>
                     <Select
+                      searchable
+                      pageSize={3}
+                      labelPlacement="inside"
                       label="Timezone"
                       options={regions}
+                      clearable
+                      error={
+                        error && !region ? "Choose a timezone." : undefined
+                      }
                       value={region}
                       onValueChange={setRegion}
                     />
                   </Stack>
                   <Stack gap="xs">
-                    <Label>Delivery notes</Label>
                     <Textarea
-                      accessibilityLabel="Delivery notes"
+                      label="Delivery notes"
+                      maxLength={240}
+                      showCount
                       placeholder="Instructions for your team"
                       value={note}
                       onChangeText={setNote}

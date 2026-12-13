@@ -3,7 +3,11 @@ import type { RefreshControlProps } from "react-native";
 import {
   ActionSheet,
   AppBar,
+  BottomSheet,
+  BottomSheetContent,
   Button,
+  Drawer,
+  DrawerContent,
   KeyboardAwareContainer,
   ListItem,
   PullToRefresh,
@@ -68,6 +72,44 @@ describe("advanced native controls", () => {
       paddingBottom: 0,
       paddingStart: 11,
       paddingEnd: 0,
+    });
+  });
+
+  it("keeps sheet and drawer controls clear of the system bars in a separate window", async () => {
+    const insets = { top: 28, bottom: 48, left: 12, right: 6 };
+    const { rerender } = await render(
+      <ThemeProvider>
+        <SafeArea insets={insets} edges={["top"]}>
+          <BottomSheet defaultOpen>
+            <BottomSheetContent testID="sheet" label="Actions">
+              <Text>Cancel</Text>
+            </BottomSheetContent>
+          </BottomSheet>
+        </SafeArea>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("sheet")).toHaveStyle({
+      paddingTop: 24,
+      paddingBottom: 72,
+      paddingStart: 36,
+      paddingEnd: 30,
+    });
+    await rerender(
+      <ThemeProvider>
+        <SafeArea insets={{ ...insets, bottom: -1 }}>
+          <Drawer defaultOpen>
+            <DrawerContent testID="drawer" label="Menu" direction="rtl">
+              <Text>Close</Text>
+            </DrawerContent>
+          </Drawer>
+        </SafeArea>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId("drawer")).toHaveStyle({
+      paddingTop: 52,
+      paddingBottom: 24,
+      paddingStart: 30,
+      paddingEnd: 36,
     });
   });
 

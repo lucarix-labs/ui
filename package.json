@@ -8,12 +8,17 @@
     "apps/*"
   ],
   "private": true,
+  "overrides": {
+    "css-select@5.2.2": {
+      "css-what": "8.1.0"
+    }
+  },
   "scripts": {
     "build": "npm run build -w @lucarix/tokens && npm run build -w @lucarix/hooks && npm run build -w @lucarix/ui && npm run build -w @lucarix/native && npm run build -w @lucarix/icons && npm run build -w @lucarix/charts && npm run build -w @lucarix/forms && npm run build -w @lucarix/web-demo && npm run build -w @lucarix/docs",
     "test": "npm run build -w @lucarix/tokens && npm run build -w @lucarix/hooks && npm run test --workspaces --if-present",
     "test:browser": "node scripts/smoke-web.mjs",
     "test:browser:install": "playwright-core install chromium firefox webkit",
-    "verify": "npm run build && npm run typecheck --workspaces --if-present && npm run lint --workspaces --if-present && npm test"
+    "verify": "npm run build && npm run typecheck --workspaces --if-present && npm run lint --workspaces --if-present && npm test && npm run test:package -w @lucarix/forms"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BackHandler, ScrollView, StatusBar } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   errorCodes,
   isErrorWithCode,
@@ -37,6 +37,7 @@ import {
   Table,
   Text,
   Tooltip,
+  SafeArea,
   useTheme,
 } from "@lucarix/native";
 import type { UploadFile } from "@lucarix/native";
@@ -101,6 +102,7 @@ async function pickAttachments({
 }
 
 export function ExtendedPlayground({ onBack }: { onBack: () => void }) {
+  const insets = useSafeAreaInsets();
   const { theme, colorScheme } = useTheme();
   const [section, setSection] = useState("reports");
   const [rtl, setRtl] = useState(false);
@@ -133,7 +135,10 @@ export function ExtendedPlayground({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
+    <SafeArea
+      insets={insets}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
+    >
       <StatusBar
         barStyle={colorScheme === "dark" ? "light-content" : "dark-content"}
       />
@@ -333,6 +338,6 @@ export function ExtendedPlayground({ onBack }: { onBack: () => void }) {
           </Stack>
         </Container>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }

@@ -1,4 +1,8 @@
 node_modules/
+# Local project instructions and working notes
+/AGENTS.md
+/PLAN.md
+/VALIDATION.md
 .env
 *.p12
 *.jks

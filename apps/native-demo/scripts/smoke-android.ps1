@@ -1,30 +1,73 @@
 param(
   [Parameter(Mandatory)]
-  [ValidatePattern('^emulator-\d+$')]
+  [ValidatePattern('^(?:emulator-\d+|[A-Za-z0-9_-]+|(?:\d{1,3}\.){3}\d{1,3}:\d{1,5})$')]
   [string]$Serial,
+  [switch]$PhysicalDevice,
+  [switch]$SkipInstall,
+  [switch]$UseOpenDemo,
+  [switch]$All,
   [string]$Apk = (Join-Path $PSScriptRoot '../android/app/build/outputs/apk/release/app-release.apk'),
   [string]$Screenshot,
   [switch]$ExtendedOnly,
   [switch]$AdvancedOnly,
   [switch]$ChartsOnly,
+  [switch]$FieldsOnly,
+  [switch]$StudioOnly,
   [switch]$FormsOnly
 )
 
 $ErrorActionPreference = 'Stop'
 $activity = 'com.lucarix.uinative/.MainActivity'
-$dumpPath = '/sdcard/lucarix-foundation-smoke.xml'
+$isEmulator = $Serial -match '^emulator-\d+$'
+if (!$isEmulator -and !$PhysicalDevice) {
+  throw 'Use -PhysicalDevice to opt in to interactive testing on a phone.'
+}
+$inPicker = $false
+if ($UseOpenDemo -and !$SkipInstall) { throw 'Use -SkipInstall with -UseOpenDemo.' }
+if ($All -and $Screenshot) { throw 'Use -Screenshot with a single workflow.' }
+if (@($All, $StudioOnly, $FieldsOnly, $FormsOnly, $ChartsOnly, $ExtendedOnly, $AdvancedOnly).Where({ $_.IsPresent }).Count -gt 1) {
+  throw 'Choose either -All or a single workflow.'
+}
+
+function Assert-TestWindow {
+  # Retry read-only queries after a transient wireless error. Never replay input.
+  for ($attempt = 0; $attempt -lt 3; $attempt++) {
+    $focus = (& adb -s $Serial shell 'dumpsys window | grep mCurrentFocus' 2>$null) -join ' '
+    if ($LASTEXITCODE -eq 0 -and $focus -and $focus -notmatch 'mCurrentFocus=null') { break }
+    Start-Sleep -Milliseconds 400
+  }
+  if ($LASTEXITCODE -ne 0 -or !$focus) { throw 'Could not confirm the focused Android window.' }
+  if ($focus -match '\bu\d+ com\.lucarix\.uinative/') { return }
+  if ($inPicker -and $focus -match '\bu\d+ com\.(?:google\.android|android)\.documentsui/') { return }
+  throw 'The test app lost focus. Return to the demo and rerun the test.'
+}
 
 function Invoke-Adb([string[]]$Arguments) {
+  if (!$isEmulator -and $Arguments[0] -eq 'shell' -and $Arguments[1] -in @('input', 'screencap')) {
+    Assert-TestWindow
+  }
   $output = & adb -s $Serial @Arguments
   if ($LASTEXITCODE -ne 0) { throw "ADB command failed: $($Arguments -join ' ')" }
   return $output
 }
 
 function Read-Nodes {
-  $result = (Invoke-Adb @('shell', 'uiautomator', 'dump', $dumpPath)) -join "`n"
-  if ($result -notmatch 'dumped to:') { return @() }
-  [xml]$tree = (Invoke-Adb @('shell', 'cat', $dumpPath)) -join ''
-  return @($tree.SelectNodes('//node'))
+  # Stream the hierarchy without leaving a file on the device.
+  for ($attempt = 0; $attempt -lt 3; $attempt++) {
+    if (!$isEmulator) { Assert-TestWindow }
+    $result = (& adb -s $Serial exec-out uiautomator dump /dev/tty 2>$null) -join ''
+    if ($LASTEXITCODE -eq 0 -and $result.Contains('</hierarchy>')) { break }
+    Start-Sleep -Milliseconds 400
+  }
+  if ($LASTEXITCODE -ne 0) { throw 'The Android hierarchy could not be read.' }
+  $xml = [regex]::Match($result, '<hierarchy\b.*?</hierarchy>')
+  if (!$xml.Success) { return @() }
+  [xml]$tree = $xml.Value
+  $nodes = $tree.SelectNodes('//node[@package="com.lucarix.uinative"]')
+  if ($inPicker -and !$nodes.Count) {
+    return @($tree.SelectNodes('//node[@package="com.google.android.documentsui" or @package="com.android.documentsui"]'))
+  }
+  return @($nodes)
 }
 
 function Find-Label($Nodes, [string]$Label) {
@@ -33,13 +76,16 @@ function Find-Label($Nodes, [string]$Label) {
     $description = $_.GetAttribute('content-desc')
     $_.GetAttribute('text') -eq $Label -or $description -eq $Label -or $description.StartsWith("$Label, ")
   })
+  # A tappable caption can share the control's accessible name.
+  $inputField = $matchingNodes | Where-Object { $_.GetAttribute('class') -eq 'android.widget.EditText' } | Select-Object -First 1
+  if ($inputField) { return $inputField }
   $control = $matchingNodes | Where-Object { $_.GetAttribute('clickable') -eq 'true' } | Select-Object -First 1
   if ($control) { return $control }
   return $matchingNodes | Select-Object -First 1
 }
 
-function Wait-Label([string]$Label, [bool]$RequireEnabled = $false) {
-  $deadline = [DateTime]::UtcNow.AddSeconds(30)
+function Wait-Label([string]$Label, [bool]$RequireEnabled = $false, [int]$TimeoutSeconds = 30) {
+  $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
   do {
     $node = Find-Label (Read-Nodes) $Label
     if ($node -and (!$RequireEnabled -or $node.GetAttribute('enabled') -eq 'true')) { return $node }
@@ -64,6 +110,9 @@ function Tap-Node($Node) {
   $bounds = Get-NodeBounds $Node
   $x = ($bounds.Left + $bounds.Right) -shr 1
   $y = ($bounds.Top + $bounds.Bottom) -shr 1
+  if ($bounds.Right -le $bounds.Left -or $bounds.Bottom -le $bounds.Top -or $y -ge $navigationTop) {
+    throw 'Refusing to tap a clipped control or the Android navigation bar.'
+  }
   Invoke-Adb @('shell', 'input', 'tap', "$x", "$y") | Out-Null
 }
 
@@ -81,7 +130,7 @@ function Swipe-Row($Node, [bool]$Rtl = $false) {
 function Scroll-To([string]$Label, [bool]$Reverse = $false, [bool]$KeyboardVisible = $false) {
   $size = (Invoke-Adb @('shell', 'wm', 'size')) -join [Environment]::NewLine
   $dimensions = [regex]::Matches($size, '(\d+)x(\d+)')
-  if ($dimensions.Count -eq 0) { throw 'The emulator display size could not be read.' }
+  if ($dimensions.Count -eq 0) { throw 'The Android display size could not be read.' }
   $last = $dimensions[$dimensions.Count - 1]
   $x = [int]([int]$last.Groups[1].Value / 2)
   $top = [int]([int]$last.Groups[2].Value * 0.28)
@@ -91,7 +140,11 @@ function Scroll-To([string]$Label, [bool]$Reverse = $false, [bool]$KeyboardVisib
   $to = if ($Reverse) { $bottom } else { $top }
   for ($attempt = 0; $attempt -lt 6; $attempt++) {
     $match = Find-Label (Read-Nodes) $Label
-    if ($match) { return $match }
+    if ($match) {
+      $bounds = Get-NodeBounds $match
+      if ($bounds.Bottom -gt $bounds.Top -and $bounds.Right -gt $bounds.Left -and
+          (($bounds.Top + $bounds.Bottom) -shr 1) -lt $navigationTop) { return $match }
+    }
     Invoke-Adb @('shell', 'input', 'swipe', "$x", "$from", "$x", "$to", '380') | Out-Null
   }
   throw "Could not scroll to '$Label'."
@@ -102,6 +155,97 @@ function Dismiss-Keyboard {
   if ($imeState -match 'mInputShown=true') {
     Invoke-Adb @('shell', 'input', 'keyevent', '4') | Out-Null
   }
+}
+
+function Test-ComponentStudio {
+  Tap-Node (Scroll-To 'Try Component Studio' $true)
+  Wait-Label 'Project name' | Out-Null
+  Tap-Node (Scroll-To 'Continue')
+  Wait-Label 'Check these fields' | Out-Null
+  Tap-Node (Scroll-To 'Teams')
+  Tap-Node (Wait-Label 'Design')
+  Tap-Node (Wait-Label 'Next')
+  Tap-Node (Wait-Label 'Support')
+  Tap-Node (Wait-Label 'Done')
+  Wait-Label 'Remove Support' | Out-Null
+  Tap-Node (Wait-Label 'Remove Design')
+  Tap-Node (Scroll-To 'Continue')
+  Tap-Node (Wait-Label 'Send SMS updates')
+  Wait-Label 'Mobile number' | Out-Null
+  Tap-Node (Wait-Label 'Send SMS updates')
+  Tap-Node (Wait-Label 'Work email')
+  Invoke-Adb @('shell','input','text','studio@example.test') | Out-Null
+  Dismiss-Keyboard
+  Tap-Node (Scroll-To 'Preview project')
+  Wait-Label 'Preview complete' | Out-Null
+  'Studio validated two steps, a conditional phone and paginated team selections.'
+  Tap-Node (Scroll-To 'Fields' $true)
+  Tap-Node (Wait-Label 'Verification code')
+  Invoke-Adb @('shell','input','text','012345') | Out-Null
+  Dismiss-Keyboard
+  if ((Wait-Label 'Verification code').GetAttribute('text') -ne '012345') { throw 'OTP digits were changed.' }
+  Tap-Node (Scroll-To 'Show Demo password')
+  Tap-Node (Wait-Label 'Hide Demo password')
+  Scroll-To 'End date' | Out-Null
+  Tap-Node (Scroll-To 'Theme' $true)
+  Tap-Node (Wait-Label 'Color preset')
+  Tap-Node (Wait-Label 'gold')
+  Tap-Node (Wait-Label 'Dark preview')
+  Tap-Node (Scroll-To 'Icons' $true)
+  Tap-Node (Wait-Label 'Search icons')
+  Invoke-Adb @('shell','input','text','calendar') | Out-Null
+  Dismiss-Keyboard
+  Tap-Node (Scroll-To 'Choose Calendar')
+  Wait-Label 'Calendar' | Out-Null
+  'Studio verified OTP, password reveal, dates, theme and icon search.'
+  Tap-Node (Scroll-To 'Leave studio' $true)
+  Wait-Label 'Delivery preferences' | Out-Null
+}
+
+function Test-Fields {
+  Tap-Node (Scroll-To 'Report recipient')
+  Invoke-Adb @('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END') | Out-Null
+  Invoke-Adb @('shell', 'input', 'text', '@') | Out-Null
+  Invoke-Adb @('shell', 'input', 'keyevent', 'KEYCODE_TAB') | Out-Null
+  Dismiss-Keyboard
+  Scroll-To 'Use name@company.com.' $true | Out-Null
+  'Android email error appeared after blur.'
+  Tap-Node (Scroll-To 'Report recipient' $true)
+  Invoke-Adb @('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END', 'KEYCODE_DEL') | Out-Null
+  Dismiss-Keyboard
+  $email = Scroll-To 'Report recipient' $true
+  if ($email.GetAttribute('text') -ne 'reports@example.test' -or (Find-Label (Read-Nodes) 'Use name@company.com.')) {
+    throw 'The email correction did not clear the error.'
+  }
+  # UI Automator also emits non-actionable layout groups for the visible caption.
+  $namedControls = @((Read-Nodes) | Where-Object {
+    $_.GetAttribute('content-desc') -like 'Report recipient*' -and (
+      $_.GetAttribute('focusable') -eq 'true' -or
+      $_.GetAttribute('clickable') -eq 'true' -or
+      $_.GetAttribute('class') -eq 'android.widget.Button'
+    )
+  })
+  if ($namedControls.Count -ne 1 -or $namedControls[0].GetAttribute('class') -ne 'android.widget.EditText' -or
+      $namedControls[0].GetAttribute('focusable') -ne 'true') {
+    throw 'Expected one focusable email input without an extra label button.'
+  }
+  'Android corrected the email, cleared the error and exposed one focusable input.'
+  Tap-Node (Scroll-To 'Timezone')
+  Tap-Node (Wait-Label 'Next')
+  Wait-Label 'Asia/Tokyo' | Out-Null
+  'Android displayed the second page of time zones.'
+  Tap-Node (Wait-Label 'Search timezone')
+  Invoke-Adb @('shell', 'input', 'text', 'London') | Out-Null
+  Tap-Node (Wait-Label 'Europe/London')
+  Wait-Label 'Timezone, Europe/London' | Out-Null
+  'Android filtered and selected the time zone with the keyboard open.'
+  Tap-Node (Wait-Label 'Timezone, Europe/London')
+  Tap-Node (Wait-Label 'Clear selection')
+  Wait-Label 'Timezone, Choose an option' | Out-Null
+  Tap-Node (Wait-Label 'Timezone, Choose an option')
+  Tap-Node (Wait-Label 'Asia/Kolkata')
+  Wait-Label 'Timezone, Asia/Kolkata' | Out-Null
+  'Android cleared the selection and restored the original time zone.'
 }
 
 function Test-ExtendedControls {
@@ -169,17 +313,20 @@ function Test-ExtendedControls {
     Set-Content -LiteralPath $localFile.FullName -Value 'Lucarix document picker validation'
     Invoke-Adb @('shell', 'mkdir', '-p', '/sdcard/Download') | Out-Null
     Invoke-Adb @('push', $localFile.FullName, $deviceFile) | Out-Null
+    $inPicker = $true
     Tap-Node (Scroll-To 'Attach text files')
+    Start-Sleep -Milliseconds 1200
     $nodes = Read-Nodes
     $file = Find-Label $nodes $fixtureName
     if (!$file) {
       Tap-Node (Wait-Label 'Show roots')
-      Tap-Node (Wait-Label 'Downloads')
-      $file = Wait-Label $fixtureName
+      Tap-Node (Scroll-To 'Downloads')
     }
-    Tap-Node $file
+    Tap-Node (Scroll-To $fixtureName)
+    Start-Sleep -Milliseconds 1200
     $confirm = Find-Label (Read-Nodes) 'Open'
     if ($confirm) { Tap-Node $confirm }
+    $inPicker = $false
     Wait-Label $fixtureName | Out-Null
     Tap-Node (Scroll-To 'Review attachments')
     Wait-Label 'Attachment review' | Out-Null
@@ -198,9 +345,11 @@ function Test-AdvancedControls {
   Tap-Node (Wait-Label 'Try advanced controls')
   $title = Wait-Label 'Report inbox'
   $windowInsets = (Invoke-Adb @('shell', 'dumpsys', 'window', 'displays')) -join "`n"
-  $statusBar = [regex]::Match($windowInsets, 'mType=statusBars mFrame=\[0,0\]\[\d+,(\d+)\]')
-  $statusBarBottom = if ($statusBar.Success) { [int]$statusBar.Groups[1].Value } else { 1 }
+  $statusBar = [regex]::Match($windowInsets, '(?:mType|type)=statusBars (?:mFrame|frame)=\[0,0\]\[\d+,(\d+)\]')
+  if (!$statusBar.Success) { throw 'Could not determine the real status bar inset.' }
+  $statusBarBottom = [int]$statusBar.Groups[1].Value
   if ((Get-NodeBounds $title).Top -lt $statusBarBottom) { throw 'The app bar overlaps the top system inset.' }
+  if (Find-Label (Read-Nodes) 'Light theme') { Tap-Node (Wait-Label 'Light theme') }
   Tap-Node (Wait-Label 'Dark theme')
   Tap-Node (Wait-Label 'Light theme')
 
@@ -217,6 +366,13 @@ function Test-AdvancedControls {
   Wait-Label 'Inbox actions' | Out-Null
   $restore = Wait-Label 'Restore archived reports'
   if ($restore.GetAttribute('enabled') -ne 'false') { throw 'Archive restore should be disabled with an empty archive.' }
+  $cancel = Wait-Label 'Cancel'
+  if ((Get-NodeBounds $cancel).Bottom -gt $navigationTop) {
+    throw 'The action sheet Cancel button overlaps the navigation bar.'
+  }
+  Tap-Node $cancel
+  Tap-Node (Wait-Label 'Open inbox actions')
+  Wait-Label 'Inbox actions' | Out-Null
   Invoke-Adb @('shell', 'input', 'keyevent', '4') | Out-Null
   Wait-Label 'Open inbox actions' | Out-Null
   Tap-Node (Scroll-To 'Delivery summary, Ready for review')
@@ -272,7 +428,8 @@ function Test-Charts {
 
   Tap-Node (Scroll-To '4 weeks' $true)
   Wait-Label '4 weekly periods' | Out-Null
-  Tap-Node (Wait-Label 'Dark theme')
+  $darkTheme = Find-Label (Read-Nodes) 'Dark theme'
+  if ($darkTheme) { Tap-Node $darkTheme }
   Wait-Label 'Light theme' | Out-Null
   Tap-Node (Wait-Label 'Use RTL charts')
   Wait-Label 'Use LTR charts' | Out-Null
@@ -357,11 +514,40 @@ function Test-Forms {
 }
 
 try {
-  $resolvedApk = (Resolve-Path -LiteralPath $Apk).ProviderPath
-  Invoke-Adb @('install', '-r', $resolvedApk)
-  Invoke-Adb @('shell', 'am', 'force-stop', 'com.lucarix.uinative') | Out-Null
-  Invoke-Adb @('shell', 'am', 'start', '-W', '-n', $activity) | Out-Null
-  Wait-Label 'Delivery preferences' | Out-Null
+  if (!$SkipInstall) {
+    $resolvedApk = (Resolve-Path -LiteralPath $Apk).ProviderPath
+    $userId = (Invoke-Adb @('shell', 'am', 'get-current-user')).Trim()
+    if ($userId -notmatch '^\d+$') { throw 'Could not identify the active Android user.' }
+    Invoke-Adb @('install', '--user', $userId, '-r', $resolvedApk)
+  }
+  if (!$UseOpenDemo) {
+    Invoke-Adb @('shell', 'am', 'force-stop', '--user', 'current', 'com.lucarix.uinative') | Out-Null
+    Invoke-Adb @('shell', 'am', 'start', '-W', '-n', $activity) | Out-Null
+  }
+  Wait-Label 'Delivery preferences' -TimeoutSeconds 90 | Out-Null
+  $navigationTop = [int]::MaxValue
+  $displays = (Invoke-Adb @('shell', 'dumpsys', 'window', 'displays')) -join ' '
+  $nav = [regex]::Match($displays, '(?:mType|type)=navigationBars (?:mFrame|frame)=\[0,(\d+)\]\[\d+,\d+\]')
+  if ($nav.Success -and [int]$nav.Groups[1].Value -gt 0) {
+    $navigationTop = [int]$nav.Groups[1].Value
+  }
+  if ($All) {
+    'Checking forms.'
+    Test-Forms
+    'Checking charts.'
+    Test-Charts
+    'Checking inbox controls.'
+    Test-AdvancedControls
+    'Checking preferences.'
+  }
+  if ($StudioOnly) {
+    Test-ComponentStudio
+    return
+  }
+  if ($FieldsOnly) {
+    Test-Fields
+    return
+  }
   if ($FormsOnly) {
     Test-Forms
     return
@@ -423,11 +609,19 @@ try {
   Wait-Label 'Preferences updated' | Out-Null
   'Android save, toast, and history interaction passed.'
 
+  if ($All) {
+    'Checking extended controls.'
+    Scroll-To 'Try extended controls' $true | Out-Null
+    Test-ExtendedControls
+    'All five Android workflows passed.'
+    return
+  }
+
   if ($Screenshot) {
     Invoke-Adb @('shell', 'screencap', '-p', '/sdcard/lucarix-foundation-smoke.png') | Out-Null
     Invoke-Adb @('pull', '/sdcard/lucarix-foundation-smoke.png', $Screenshot) | Out-Null
   }
 } catch {
-  & adb -s $Serial logcat -d -t 250 'ReactNativeJS:E' 'AndroidRuntime:E' '*:S'
+  if ($isEmulator) { & adb -s $Serial logcat -d -t 250 'ReactNativeJS:E' 'AndroidRuntime:E' '*:S' }
   throw
 }

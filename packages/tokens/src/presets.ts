@@ -28,6 +28,10 @@ export const themePresets = /* @__PURE__ */ Object.freeze({
     { primary: "#334155", primaryHover: "#1E293B", primaryPressed: "#0F172A" },
     { primary: "#CBD5E1", primaryHover: "#E2E8F0", primaryPressed: "#F1F5F9" },
   ),
+  gold: /* @__PURE__ */ createPreset(
+    { primary: "#855B08", primaryHover: "#714905", primaryPressed: "#593800" },
+    { primary: "#F4C95D", primaryHover: "#FFDA80", primaryPressed: "#FFE6A3" },
+  ),
   midnight: /* @__PURE__ */ createPreset(
     { primary: "#4338CA", primaryHover: "#3730A3", primaryPressed: "#312E81" },
     { primary: "#A5B4FC", primaryHover: "#C7D2FE", primaryPressed: "#E0E7FF" },

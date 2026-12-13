@@ -13,6 +13,55 @@ export function App({ children }: { children: React.ReactNode }) {
 
 Import the stylesheet in your entry file, App Router root layout, or Pages Router `_app`. Components use the nearest `ThemeProvider` for light, dark, system, custom theme and density values. DOM components accept native attributes, refs, `className` and `style` where applicable. The examples with event handlers belong in Client Components in Next.js App Router.
 
+## Labels, feedback and search
+
+```tsx
+"use client";
+import "@lucarix/ui/styles.css";
+import { Input, Select, Stack, Textarea, ThemeProvider } from "@lucarix/ui";
+
+const cities = [
+  { value: "maa", label: "Chennai", keywords: ["Madras"] },
+  { value: "blr", label: "Bengaluru", keywords: ["Bangalore"] },
+  { value: "bom", label: "Mumbai" },
+  { value: "sin", label: "Singapore" },
+];
+
+export function Profile() {
+  return (
+    <ThemeProvider preset="lucarix">
+      <Stack gap="lg">
+        <Input
+          label="Email"
+          labelPlacement="inside"
+          type="email"
+          required
+          reserveErrorSpace
+          messages={{ email: "Use name@example.com." }}
+        />
+        <Select
+          label="Office"
+          labelPlacement="outside"
+          options={cities}
+          searchable
+          pageSize={3}
+          clearable
+        />
+        <Textarea label="Notes" maxLength={180} showCount />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+```
+
+The inside label takes a separate line inside the border. It remains visible with an empty value, a placeholder or autofill. Use either the field's `label` prop or a separate label. The generated id connects the label, helper, error and counter. Existing `aria-describedby` references are preserved. Native HTML attributes and refs still reach the input.
+
+- `Input`, `Textarea` and `SearchInput` accept `helperText`, `error`, `showCount`, `minLength`, `maxLength`, `validate`, `messages`, `reserveErrorSpace` and `onValueChange`. Reserve one line when a message could move the next tap target. Longer errors wrap.
+- Set `type="email"` for a single address. Empty values are allowed unless `required`. Syntax checks allow a local domain. Verify ownership separately if needed. Custom `validate(value)` returns a string or undefined. Set `validateOn` to `"blur"` (default), `"change"` or `"manual"`. Manual mode lets a form own the messages. Use `<form noValidate>` if that form also owns submit validation.
+- `Checkbox`, `Radio` and `Switch` accept `label` and `accentColor`. Use `onCheckedChange` to receive a boolean, or `onChange` for the DOM event. Prefer a theme preset to change every color state together. Check the contrast of any custom color.
+- A picker accepts `value` or `defaultValue` and `onValueChange`. Clearing returns `null`. Use unique string values. Local search matches labels, values and optional keywords, ignoring case and accents. Override with `filterOption(option, query)`. A `Select` with `options` exposes a button ref and submits its value via a hidden input when named. Use a form rule to require a choice. Arrow keys navigate enabled results, Page Up and Page Down change pages, Enter selects and Escape closes. Keep `<option>` children for a regular HTML select, including `multiple` and native `required`.
+- For remote pages, pass `options={[]}` or supply the initially selected option so its label is available before opening. `loadOptions({ query, page, pageSize, signal })` returns a promise for `{ options, total }`. The first page is 1. Report the filtered total. The loader owns filtering and paging. The default remote page size is 20. Pass the signal through to the request. Use `debounceMs` (default 250), `searchPlaceholder`, `emptyText`, `loadingText` and `loadErrorText` to tune the experience. The picker ignores stale responses and offers a retry on failure.
+
 ## Actions and form fields
 
 | Component    | Props and behavior                                                                                                                                                                                                                    |
@@ -25,7 +74,7 @@ Import the stylesheet in your entry file, App Router root layout, or Pages Route
 | `Checkbox`   | A native binary checkbox. Accepts `checked` or `defaultChecked`, `name`, `value`, `disabled`, and three visual sizes.                                                                                                                 |
 | `Radio`      | A native radio input. Group options with the same `name` and use a fieldset with a legend for the group label. Supports three sizes.                                                                                                  |
 | `Switch`     | A native checkbox exposed with the switch role. Accepts controlled or default checked state and participates in form submission. Keep its label stable across states.                                                                 |
-| `Select`     | Uses native options and platform keyboard behavior. Accepts controlled or default values, `multiple`, three visual sizes, and an optional single-select placeholder.                                                                  |
+| `Select`     | With option children, uses native options and platform keyboard behavior. Accepts controlled or default values, `multiple`, three visual sizes, and an optional single-select placeholder.                                                                  |
 
 ```tsx
 import {
@@ -315,3 +364,29 @@ export function ArchivePreference() {
 ```
 
 Each component exposes its props in TypeScript. Use a native label or accessible name for interactive controls, use the document's heading order, and recheck contrast when supplying custom colors.
+
+## Advanced inputs and selection
+
+```tsx
+import { Stack, CurrencyInput, PhoneInput, PasswordInput, OtpInput, MultiSelect, DateRangePicker } from "@lucarix/ui";
+
+export function ProjectFields() {
+  const teams = ["Design", "Engineering", "Sales"].map(label => ({ label, value: label }));
+  return (
+    <Stack gap="md">
+      <CurrencyInput label="Budget" defaultValue="12500.50" currency="INR" locale="en-IN" />
+      <PhoneInput label="Phone" callingCode="+91" labelPlacement="inside" />
+      <PasswordInput label="Create password" autoComplete="new-password" minLength={12} />
+      <OtpInput label="Verification code" length={6} />
+      <MultiSelect label="Teams" options={teams} searchable pageSize={2} maxSelected={2} clearable />
+      <DateRangePicker label="Project dates" clearable />
+    </Stack>
+  );
+}
+```
+
+Keep money and verification codes as strings. An amount uses a dot for the decimal point in the model and local separators on screen. Phone checks cover international syntax and length. A pasted verification code keeps its initial zero. The application must verify submitted data and codes.
+
+The multi-select keeps an ordered array of values across searches and pages. Disabled items stay locked. Date ranges use `{ start, end }` with YYYY-MM-DD strings or null. A start moved beyond the end automatically clears the old end.
+
+For a stepped form, pass `form.summary` to `FormErrorSummary` and use the form package's `bindInput` and `bindMultiSelect`. Form rules own validation on bound inputs.

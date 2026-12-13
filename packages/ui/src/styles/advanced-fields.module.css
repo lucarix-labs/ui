@@ -1,0 +1,58 @@
+.range,
+.errors {
+  min-inline-size: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font: var(--lucarix-font-size-sm)/1.45 var(--lucarix-font-family-body);
+  color: var(--lucarix-color-foreground);
+}
+.range legend {
+  padding: 0;
+  margin-block-end: var(--lucarix-spacing-xs);
+  font-weight: var(--lucarix-font-weight-semibold);
+}
+.range > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lucarix-spacing-sm);
+}
+.range > div > div {
+  flex: 1 1 8.5rem;
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.range span,
+.range small {
+  font-size: var(--lucarix-font-size-xs);
+  color: var(--lucarix-color-foreground-muted);
+}
+.range small {
+  display: block;
+  margin-top: 4px;
+}
+.range [role="alert"],
+.errors {
+  color: var(--lucarix-color-danger);
+}
+.errors {
+  border: 1px solid currentColor;
+  padding: var(--lucarix-spacing-sm) var(--lucarix-spacing-md);
+  border-radius: var(--lucarix-radius-md);
+}
+.errors ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+.errors button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

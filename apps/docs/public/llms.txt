@@ -1,10 +1,11 @@
 # Lucarix UI
 
-> MIT-licensed design tokens and foundation components for React, Next.js, and React Native.
+> Open-source React, Next.js and React Native components with shared design tokens. MIT licensed. Source preview ahead of the first public npm release.
 
-- [Documentation and component index](https://ui.lucarix.com/)
-- [Theme builder and examples](https://ui.lucarix.com/playground/)
+- [Source setup](https://github.com/lucarix-labs/ui#readme)
+- [Platform and category index](https://ui.lucarix.com/components/)
+- [Theme builder and interactive demos](https://ui.lucarix.com/playground/)
+- [Examples and Android screenshots](https://ui.lucarix.com/examples/)
 - [Component routes](https://ui.lucarix.com/sitemap.xml)
 
-Web packages use @lucarix/ui and @lucarix/tokens. Import @lucarix/ui/styles.css once.
-React Native CLI and Expo use @lucarix/native and the native ThemeProvider.
+Web components use @lucarix/ui and @lucarix/ui/styles.css. React Native CLI and Expo use @lucarix/native. Both packages expose their own ThemeProvider. The workspace includes @lucarix/tokens, @lucarix/hooks, @lucarix/charts, @lucarix/icons and @lucarix/forms.

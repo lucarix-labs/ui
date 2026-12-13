@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     "/playground/",
     "/examples/",
+    "/components/",
     ...components.map(([name]) => `/components/${slugify(name)}/`),
   ].map((path) => ({ url: base + path }));
 }

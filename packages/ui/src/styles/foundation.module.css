@@ -188,6 +188,14 @@
   pointer-events: none;
 }
 
+.choiceLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lucarix-spacing-sm);
+  min-block-size: 2.75rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
 .choice {
   --choice-size: 1.5rem;
   inline-size: var(--choice-size);

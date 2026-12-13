@@ -99,7 +99,11 @@ describe.each(Object.entries(themePresets))("%s", (_name, preset) => {
       const { colors } = preset[scheme];
 
       for (const surface of surfaces) {
-        for (const text of ["foreground", "foregroundMuted"] as const) {
+        for (const text of [
+          "foreground",
+          "foregroundMuted",
+          "primary",
+        ] as const) {
           expect(
             contrastRatio(colors[text], colors[surface]),
             `${text} on ${surface}`,

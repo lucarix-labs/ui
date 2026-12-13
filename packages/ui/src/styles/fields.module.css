@@ -1,0 +1,172 @@
+.frame {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--lucarix-spacing-xs);
+  font: var(--lucarix-font-size-sm)/1.45 var(--lucarix-font-family-body);
+  color: var(--lucarix-color-foreground);
+  overflow-wrap: anywhere;
+}
+.bare {
+  display: contents;
+}
+.caption {
+  font-weight: var(--lucarix-font-weight-medium);
+  cursor: text;
+}
+.inset,
+.withEnd {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+}
+.withEnd {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--lucarix-spacing-xs);
+}
+.inset {
+  border: 1px solid var(--lucarix-color-border-strong);
+  border-radius: var(--lucarix-radius-md);
+  background: var(--lucarix-color-surface);
+}
+.inset .caption {
+  padding: var(--lucarix-spacing-sm) var(--lucarix-spacing-md) 0;
+  font-size: var(--lucarix-font-size-xs);
+  color: var(--lucarix-color-foreground-muted);
+}
+.inset
+  :is(input:not([type="hidden"]), textarea, select, button[role="combobox"]) {
+  border: 0;
+  padding-block-start: 0.125rem;
+  min-block-size: 2rem;
+  outline: none;
+  background: transparent;
+}
+.inset:has(:disabled) {
+  background: var(--lucarix-color-surface-muted);
+}
+.inset:focus-within {
+  outline: 2px solid var(--lucarix-color-focus-ring);
+  outline-offset: 1px;
+}
+.inset:focus-within .caption {
+  color: var(--lucarix-color-primary);
+}
+.inset:has([aria-invalid="true"]) {
+  border-color: var(--lucarix-color-danger);
+}
+.hints {
+  display: flex;
+  gap: var(--lucarix-spacing-sm);
+  color: var(--lucarix-color-foreground-muted);
+  font-size: var(--lucarix-font-size-xs);
+}
+.count {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.required,
+.error {
+  color: var(--lucarix-color-danger);
+}
+.reserve {
+  min-block-size: calc(1.45em + 2 * var(--lucarix-spacing-xs));
+}
+.error {
+  border-inline-start: 2px solid currentColor;
+  padding: var(--lucarix-spacing-xs) var(--lucarix-spacing-sm);
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  font-size: var(--lucarix-font-size-sm);
+}
+.trigger {
+  cursor: pointer;
+  text-align: start;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lucarix-spacing-sm);
+  overflow-wrap: anywhere;
+}
+.trigger[data-empty] {
+  color: var(--lucarix-color-foreground-muted);
+}
+.trigger::after {
+  content: "";
+  flex: none;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-inline-end: 2px solid;
+  border-block-end: 2px solid;
+  transform: rotate(45deg);
+  margin: 0 0.25rem 0.25rem;
+}
+.trigger:dir(rtl)::after {
+  transform: rotate(-45deg);
+}
+.popup.popup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lucarix-spacing-xs);
+  inline-size: max(14rem, var(--radix-popover-trigger-width));
+  padding: var(--lucarix-spacing-sm);
+  font: var(--lucarix-font-size-sm)/1.45 var(--lucarix-font-family-body);
+}
+.options {
+  min-inline-size: 0;
+  max-block-size: min(18rem, 45dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.options [role="option"] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lucarix-spacing-sm);
+  min-block-size: 2.625rem;
+  padding: var(--lucarix-spacing-sm);
+  border-radius: var(--lucarix-radius-sm);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.options [aria-selected="true"] {
+  font-weight: var(--lucarix-font-weight-semibold);
+}
+.options [aria-selected="true"]::after {
+  content: "✓";
+  color: var(--lucarix-color-primary);
+}
+.options [data-active] {
+  background: color-mix(
+    in srgb,
+    var(--lucarix-color-primary) 9%,
+    var(--lucarix-color-surface)
+  );
+  box-shadow: inset 3px 0 var(--lucarix-color-primary);
+}
+.options [aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.status {
+  color: var(--lucarix-color-foreground-muted);
+  text-align: center;
+  font-size: var(--lucarix-font-size-xs);
+}
+.status:empty {
+  display: none;
+}
+.pager {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-block-start: 1px solid var(--lucarix-color-border);
+  padding-block-start: var(--lucarix-spacing-xs);
+}
+@media (forced-colors: active) {
+  .options [data-active] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -7,7 +7,7 @@
     "ios": "react-native run-ios",
     "start": "react-native start",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint App.tsx Playground.tsx ExtendedPlayground.tsx AdvancedPlayground.tsx ChartsPlayground.tsx FormsPlayground.tsx --max-warnings 0"
+    "lint": "eslint App.tsx Playground.tsx ExtendedPlayground.tsx AdvancedPlayground.tsx ChartsPlayground.tsx FormsPlayground.tsx StudioForm.tsx StudioPlayground.tsx ReferenceExamples.tsx --max-warnings 0"
   },
   "dependencies": {
     "@lucarix/charts": "^0.1.0",

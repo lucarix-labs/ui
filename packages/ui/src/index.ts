@@ -36,3 +36,9 @@ export * from "./components/toast.js";
 export * from "./components/tree-view.js";
 export * from "./components/typography.js";
 export type { ControlSize, StatusTone } from "./components/types.js";
+
+export {
+  MultiSelect,
+  type MultiSelectProps,
+} from "./components/data-select.js";
+export * from "./components/advanced-fields.js";

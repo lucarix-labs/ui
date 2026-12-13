@@ -15,6 +15,7 @@ import type {
   ViewStyle,
 } from "react-native";
 import { useTheme } from "../providers/theme-provider.js";
+import { ModalInsets } from "../providers/modal-insets.js";
 import { Heading, Text } from "./typography.js";
 
 export interface AppBarProps extends ViewProps {
@@ -104,19 +105,21 @@ export function SafeArea({
 
   const rtl = direction === "rtl";
   return (
-    <View
-      {...props}
-      style={[
-        style,
-        {
-          direction,
-          paddingTop: padding("top"),
-          paddingBottom: padding("bottom"),
-          paddingStart: padding(rtl ? "right" : "left"),
-          paddingEnd: padding(rtl ? "left" : "right"),
-        },
-      ]}
-    />
+    <ModalInsets.Provider value={insets}>
+      <View
+        {...props}
+        style={[
+          style,
+          {
+            direction,
+            paddingTop: padding("top"),
+            paddingBottom: padding("bottom"),
+            paddingStart: padding(rtl ? "right" : "left"),
+            paddingEnd: padding(rtl ? "left" : "right"),
+          },
+        ]}
+      />
+    </ModalInsets.Provider>
   );
 }
 

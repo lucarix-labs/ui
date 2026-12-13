@@ -102,7 +102,7 @@
   display: block;
   position: relative;
 }
-.searchHasClear > .searchField {
+.searchHasClear .searchField {
   padding-inline-end: 3rem;
 }
 .searchField::-webkit-search-cancel-button {

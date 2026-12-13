@@ -39,7 +39,7 @@ export const Slider = /* @__PURE__ */ forwardRef<HTMLInputElement, SliderProps>(
 
 export interface SearchInputProps extends Omit<
   InputProps,
-  "type" | "value" | "defaultValue" | "onChange"
+  "type" | "endAdornment" | "value" | "defaultValue" | "onChange"
 > {
   value?: string;
   defaultValue?: string;
@@ -94,27 +94,31 @@ export const SearchInput = /* @__PURE__ */ forwardRef<
         {...props}
         ref={input}
         type="search"
+        endAdornment={
+          current &&
+          !disabled &&
+          !readOnly && (
+            <Button
+              size="sm"
+              variant="ghost"
+              tone="neutral"
+              className={styles.searchClear}
+              aria-label={clearLabel}
+              onClick={() => {
+                change("");
+                input.current?.focus();
+              }}
+            >
+              <span aria-hidden="true">×</span>
+            </Button>
+          )
+        }
         value={current}
         {...(disabled === undefined ? {} : { disabled })}
         {...(readOnly === undefined ? {} : { readOnly })}
         className={clsx(styles.searchField, className)}
         onChange={(event) => change(event.currentTarget.value)}
       />
-      {current && !disabled && !readOnly && (
-        <Button
-          size="sm"
-          variant="ghost"
-          tone="neutral"
-          className={styles.searchClear}
-          aria-label={clearLabel}
-          onClick={() => {
-            change("");
-            input.current?.focus();
-          }}
-        >
-          <span aria-hidden="true">×</span>
-        </Button>
-      )}
     </span>
   );
 });

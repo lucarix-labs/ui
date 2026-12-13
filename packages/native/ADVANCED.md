@@ -76,7 +76,7 @@ export function InboxScreen({ reload }: { reload: () => Promise<void> }) {
 ```
 
 - **AppBar** accepts a title, optional subtitle, and leading and trailing content. Give icon-only buttons accessible names.
-- **SafeArea** takes physical insets from your app’s safe-area provider. The example uses `react-native-safe-area-context`. Pass `edges` when an ancestor already covers part of the safe area and apply content padding to a child.
+- **SafeArea** takes physical insets from your app’s safe-area provider. The example uses `react-native-safe-area-context`. Pass `edges` when an ancestor already covers part of the safe area and apply content padding to a child. Place drawers, bottom sheets and action sheets inside `SafeArea` so they can also use the full physical insets in their separate modal window. The screen's `edges` selection only affects the screen itself.
 - **KeyboardAwareContainer** adjusts the scrolling viewport with padding on iOS and height on Android, including edge-to-edge screens. Use `behavior` and `keyboardVerticalOffset` for custom keyboard or header layouts. Pass `enabled={false}` if an ancestor handles keyboard avoidance. Give the container bounded height through a flex parent.
 - **PullToRefresh** attaches to a scroll view via `refreshControl`. Its `refreshing` prop reflects the application’s async operation. Start the gesture at the top of the scroll view and provide a refresh button for people who prefer a tap or use assistive technology.
 

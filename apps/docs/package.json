@@ -9,6 +9,11 @@
     "lint": "eslint app --max-warnings 0"
   },
   "dependencies": {
+    "@lucarix/charts": "^0.1.0",
+    "@lucarix/forms": "^0.1.0",
+    "@lucarix/hooks": "^0.1.0",
+    "@lucarix/icons": "^0.1.0",
+    "@lucarix/tokens": "^0.1.0",
     "@lucarix/ui": "^0.1.0",
     "@lucarix/web-demo": "0.1.0",
     "next": "16.4.6",

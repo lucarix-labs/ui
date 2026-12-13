@@ -2,13 +2,13 @@ import type { NativeComponent } from "./primitives.js";
 import {
   createContext,
   forwardRef,
-  useCallback,
   useContext,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
 } from "react";
-import type { ComponentRef, ReactNode } from "react";
+import type { ComponentRef } from "react";
 import {
   Pressable,
   ScrollView,
@@ -33,9 +33,25 @@ import {
   useControllable,
 } from "./primitives.js";
 import type { ControlSize } from "./primitives.js";
-import { Text } from "./typography.js";
+import {
+  useFieldFeedback,
+  useOptionList,
+  useMultiSelection,
+  type MultiSelectOptions,
+} from "@lucarix/hooks";
+import type {
+  TextFieldOptions,
+  OptionListProps,
+  FieldPresentation,
+} from "@lucarix/hooks";
+export type { SelectOption, OptionPage, OptionRequest } from "@lucarix/hooks";
+import { Button } from "./button.js";
+import { Label, Text } from "./typography.js";
 
-export interface InputProps extends TextInputProps {
+export interface InputProps extends TextInputProps, TextFieldOptions {
+  type?: "text" | "email" | "tel" | "password" | "url";
+  required?: boolean;
+  minLength?: number;
   size?: ControlSize;
   invalid?: boolean;
 }
@@ -59,37 +75,172 @@ const styles = StyleSheet.create({
     marginTop: -3,
   },
   dot: { width: 10, height: 10, borderRadius: 99 },
+  feedback: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+  },
+  fill: { flex: 1 },
   grow: { flexShrink: 1 },
   option: { minHeight: 44, justifyContent: "center" },
   chooser: { flexShrink: 1 },
 });
 
+function FieldNotes({
+  reserveErrorSpace,
+  helperText,
+  error,
+  count,
+}: Pick<FieldPresentation, "helperText" | "error"> & {
+  count?: string | undefined;
+  reserveErrorSpace?: boolean | undefined;
+}) {
+  const { theme } = useTheme();
+  return (
+    <>
+      {(helperText || count) && (
+        <View style={[styles.feedback, { gap: theme.spacing.sm }]}>
+          <Text size="sm" tone="muted" style={styles.fill}>
+            {helperText}
+          </Text>
+          {count && (
+            <Text size="sm" tone="muted">
+              {count}
+            </Text>
+          )}
+        </View>
+      )}
+      {reserveErrorSpace && !error && (
+        <View style={{ height: theme.typography.lineHeight.sm }} />
+      )}
+      {error && (
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          size="sm"
+          style={{
+            color: theme.colors.danger,
+            borderStartWidth: 2,
+            borderColor: theme.colors.danger,
+            paddingStart: theme.spacing.sm,
+          }}
+        >
+          {error}
+        </Text>
+      )}
+    </>
+  );
+}
+
 export const Input: NativeComponent<InputProps, typeof TextInput> = forwardRef<
   ComponentRef<typeof TextInput>,
   InputProps
->(function Input(
-  { size = "md", invalid, editable = true, style, onFocus, onBlur, ...props },
-  ref,
-) {
+>(function Input(all, ref) {
+  const {
+    size = "md",
+    invalid,
+    editable = true,
+    style,
+    onFocus,
+    onBlur,
+    onChangeText,
+    label,
+    labelPlacement,
+    helperText,
+    error,
+    accentColor,
+    required,
+    minLength,
+    messages,
+    validate,
+    type,
+    showCount,
+    reserveErrorSpace,
+    onValueChange,
+    validateOn,
+    ...props
+  } = all;
   const { theme, density } = useTheme();
   const [focused, setFocused] = useState(false);
+  const node = useRef<ComponentRef<typeof TextInput>>(null);
+  useImperativeHandle(ref, () => node.current!, []);
+  const feedback = useFieldFeedback(
+    props.value,
+    props.defaultValue ?? "",
+    {
+      type,
+      required,
+      minLength,
+      maxLength: props.maxLength,
+      validate,
+      messages,
+    },
+    { onValueChange, error, showCount, validateOn },
+  );
   const padding = theme.spacing[controlSizes[size].padding];
-  return (
+  const inside = !!label && labelPlacement === "inside";
+  const border = {
+    borderRadius: theme.radii.md,
+    borderWidth: focused ? 2 : 1,
+    borderColor:
+      invalid || feedback.error
+        ? theme.colors.danger
+        : focused
+          ? (accentColor ?? theme.colors.focusRing)
+          : theme.colors.borderStrong,
+    backgroundColor: editable
+      ? theme.colors.surface
+      : theme.colors.surfaceMuted,
+  };
+  const isEmail = type === "email";
+  const input = (
     <TextInput
+      {...(isEmail
+        ? ({
+            keyboardType: "email-address",
+            autoCapitalize: "none",
+            autoCorrect: false,
+            autoComplete: "email",
+          } as const)
+        : type === "password"
+          ? { secureTextEntry: true }
+          : type === "tel"
+            ? ({ keyboardType: "phone-pad" } as const)
+            : type === "url"
+              ? ({ keyboardType: "url", autoCapitalize: "none" } as const)
+              : {})}
       {...props}
-      ref={ref}
+      ref={node}
+      accessibilityLabel={props.accessibilityLabel ?? label}
+      accessibilityHint={
+        [
+          props.accessibilityHint,
+          required && "Required",
+          helperText,
+          feedback.error,
+        ]
+          .filter(Boolean)
+          .join(". ") || undefined
+      }
       editable={editable}
       placeholderTextColor={
         props.placeholderTextColor ?? theme.colors.foregroundMuted
       }
-      selectionColor={props.selectionColor ?? theme.colors.primary}
+      selectionColor={
+        props.selectionColor ?? accentColor ?? theme.colors.primary
+      }
       onFocus={(event) => {
         setFocused(true);
         onFocus?.(event);
       }}
       onBlur={(event) => {
         setFocused(false);
+        feedback.blur();
         onBlur?.(event);
+      }}
+      onChangeText={(next) => {
+        feedback.change(next);
+        onChangeText?.(next);
       }}
       accessibilityState={{
         ...props.accessibilityState,
@@ -99,23 +250,79 @@ export const Input: NativeComponent<InputProps, typeof TextInput> = forwardRef<
         styles.field,
         textStyle(theme, controlSizes[size].text),
         {
-          minHeight: controlHeight(size, theme.density[density]),
+          minHeight: inside
+            ? Math.max(34, controlHeight(size, theme.density[density]) - 12)
+            : controlHeight(size, theme.density[density]),
           paddingHorizontal: padding,
           paddingVertical: theme.spacing.sm,
-          borderRadius: theme.radii.md,
-          borderWidth: focused ? 2 : 1,
-          borderColor: invalid
-            ? theme.colors.danger
-            : focused
-              ? theme.colors.focusRing
-              : theme.colors.borderStrong,
-          backgroundColor: editable
-            ? theme.colors.surface
-            : theme.colors.surfaceMuted,
         },
+        inside ? { borderWidth: 0, paddingTop: 0 } : border,
         style,
       ]}
     />
+  );
+  const title = label && (
+    <Pressable
+      accessible={false}
+      focusable={false}
+      disabled={!editable}
+      onPress={() => node.current?.focus()}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Text
+        accessible={false}
+        size={inside ? "xs" : "sm"}
+        style={[
+          { fontWeight: theme.typography.fontWeight.medium },
+          inside
+            ? {
+                paddingHorizontal: padding,
+                paddingTop: theme.spacing.sm,
+                color: focused
+                  ? (accentColor ?? theme.colors.primary)
+                  : theme.colors.foregroundMuted,
+              }
+            : undefined,
+        ]}
+      >
+        {required ? label + " *" : label}
+      </Text>
+    </Pressable>
+  );
+  const framed =
+    label ||
+    helperText ||
+    showCount ||
+    reserveErrorSpace ||
+    error !== undefined ||
+    validate ||
+    type === "email" ||
+    required ||
+    minLength ||
+    props.maxLength != null ||
+    validateOn === "manual";
+  if (!framed) return input;
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      {inside ? (
+        <View style={border}>
+          {title}
+          {input}
+        </View>
+      ) : (
+        <>
+          {title}
+          {input}
+        </>
+      )}
+      <FieldNotes
+        helperText={helperText}
+        error={feedback.error}
+        reserveErrorSpace={reserveErrorSpace}
+        count={feedback.count}
+      />
+    </View>
   );
 });
 
@@ -150,6 +357,7 @@ export const Textarea: NativeComponent<TextareaProps, typeof TextInput> =
   });
 
 interface ChoiceProps extends Omit<PressableProps, "children"> {
+  accentColor?: string | undefined;
   label?: string;
   size?: ControlSize;
   checked?: boolean;
@@ -172,6 +380,7 @@ const ChoiceView = forwardRef<ComponentRef<typeof Pressable>, ChoiceViewProps>(
       label,
       size = "md",
       radio,
+      accentColor,
       selected,
       changeSelection,
       disabled,
@@ -224,9 +433,13 @@ const ChoiceView = forwardRef<ComponentRef<typeof Pressable>, ChoiceViewProps>(
             styles.choiceMark,
             {
               borderRadius: radio ? 999 : theme.radii.sm,
-              borderColor: selected ? colors.primary : colors.borderStrong,
+              borderColor: selected
+                ? (accentColor ?? colors.primary)
+                : colors.borderStrong,
               backgroundColor:
-                selected && !radio ? colors.primary : colors.surface,
+                selected && !radio
+                  ? (accentColor ?? colors.primary)
+                  : colors.surface,
             },
           ]}
         >
@@ -234,7 +447,10 @@ const ChoiceView = forwardRef<ComponentRef<typeof Pressable>, ChoiceViewProps>(
             <View
               style={
                 radio
-                  ? [styles.dot, { backgroundColor: colors.primary }]
+                  ? [
+                      styles.dot,
+                      { backgroundColor: accentColor ?? colors.primary },
+                    ]
                   : [styles.tick, { borderColor: colors.onPrimary }]
               }
             />
@@ -353,12 +569,21 @@ export const Radio: NativeComponent<RadioProps, typeof Pressable> = forwardRef<
 });
 
 export interface SwitchProps extends NativeSwitchProps {
+  label?: string;
+  accentColor?: string;
   defaultValue?: boolean;
 }
 
 export const Switch: NativeComponent<SwitchProps, typeof NativeSwitch> =
   forwardRef<ComponentRef<typeof NativeSwitch>, SwitchProps>(function Switch(
-    { value, defaultValue = false, onValueChange, ...props },
+    {
+      label,
+      accentColor,
+      value,
+      defaultValue = false,
+      onValueChange,
+      ...props
+    },
     ref,
   ) {
     const { theme } = useTheme();
@@ -367,11 +592,12 @@ export const Switch: NativeComponent<SwitchProps, typeof NativeSwitch> =
       defaultValue,
       onValueChange,
     );
-    return (
+    const control = (
       <NativeSwitch
         {...props}
         ref={ref}
         accessibilityRole="switch"
+        accessibilityLabel={props.accessibilityLabel ?? label}
         accessibilityState={{
           ...props.accessibilityState,
           checked: selected,
@@ -382,7 +608,7 @@ export const Switch: NativeComponent<SwitchProps, typeof NativeSwitch> =
         trackColor={
           props.trackColor ?? {
             false: theme.colors.borderStrong,
-            true: theme.colors.primary,
+            true: accentColor ?? theme.colors.primary,
           }
         }
         thumbColor={
@@ -394,20 +620,31 @@ export const Switch: NativeComponent<SwitchProps, typeof NativeSwitch> =
         }
       />
     );
+    return label ? (
+      <View style={[shared.row, { gap: theme.spacing.sm }]}>
+        {control}
+        <Text
+          accessible={false}
+          size="sm"
+          style={styles.grow}
+          onPress={() => {
+            if (!props.disabled) setSelected(!selected);
+          }}
+        >
+          {label}
+        </Text>
+      </View>
+    ) : (
+      control
+    );
   });
 
-export interface SelectOption {
-  value: string;
+export interface SelectProps
+  extends
+    Omit<PressableProps, "children" | "style">,
+    OptionListProps,
+    FieldPresentation {
   label: string;
-  disabled?: boolean;
-}
-
-export interface SelectProps extends Omit<
-  PressableProps,
-  "children" | "style"
-> {
-  label: string;
-  options: readonly SelectOption[];
   placeholder?: string;
   value?: string | null;
   defaultValue?: string | null;
@@ -416,19 +653,38 @@ export interface SelectProps extends Omit<
   style?: PressableProps["style"];
 }
 
-export function Select({
-  label,
-  options,
-  placeholder = "Choose an option",
-  value,
-  defaultValue = null,
-  onValueChange,
-  size = "md",
-  disabled,
-  style,
-  onPress,
-  ...props
-}: SelectProps): ReactNode {
+const SelectBase = forwardRef<
+  ComponentRef<typeof Pressable>,
+  SelectProps & { multi?: MultiModel }
+>(function Select(all, ref) {
+  const {
+    label,
+    labelPlacement,
+    helperText,
+    error,
+    accentColor,
+    options,
+    multi,
+    placeholder = "Choose an option",
+    value,
+    defaultValue = null,
+    onValueChange,
+    size = "md",
+    disabled,
+    style,
+    onPress,
+    searchable,
+    searchPlaceholder,
+    pageSize,
+    clearable,
+    filterOption,
+    loadOptions,
+    debounceMs,
+    emptyText,
+    loadingText,
+    loadErrorText,
+    ...props
+  } = all;
   const { theme, density } = useTheme();
   const [selected, setSelected] = useControllable(
     value,
@@ -436,20 +692,38 @@ export function Select({
     onValueChange,
   );
   const [open, setOpen] = useState(false);
+  const list = useOptionList(
+    { options, pageSize, filterOption, loadOptions, debounceMs },
+    selected,
+    open && !disabled,
+  );
   const trigger = useRef<ComponentRef<typeof Pressable> | null>(null);
-  const close = useCallback(() => setOpen(false), []);
-  const selectedOption = options.find((option) => option.value === selected);
+  useImperativeHandle(ref, () => trigger.current!, []);
+  const close = () => {
+    setOpen(false);
+    list.search("");
+  };
+  const text = multi?.values.length
+    ? multi.values.length + " selected"
+    : (list.selected?.label ?? placeholder);
+  const searchLabel = searchPlaceholder ?? "Search " + label.toLowerCase();
   return (
-    <>
+    <View style={{ gap: theme.spacing.xs }}>
+      {labelPlacement === "outside" && <Label>{label}</Label>}
       <Pressable
         {...props}
         ref={trigger}
         accessibilityRole="combobox"
         accessibilityLabel={props.accessibilityLabel ?? label}
-        accessibilityValue={{ text: selectedOption?.label ?? placeholder }}
+        accessibilityHint={
+          [props.accessibilityHint, helperText, error]
+            .filter(Boolean)
+            .join(". ") || undefined
+        }
+        accessibilityValue={{ text: text }}
         accessibilityState={{
           ...props.accessibilityState,
-          disabled: Boolean(disabled),
+          disabled: !!disabled,
           expanded: open,
         }}
         disabled={disabled ?? false}
@@ -463,7 +737,11 @@ export function Select({
           {
             minHeight: controlHeight(size, theme.density[density]),
             borderRadius: theme.radii.md,
-            borderColor: theme.colors.borderStrong,
+            borderColor: error
+              ? theme.colors.danger
+              : open
+                ? (accentColor ?? theme.colors.focusRing)
+                : theme.colors.borderStrong,
             paddingHorizontal: theme.spacing.md,
             paddingVertical: theme.spacing.sm,
             backgroundColor: state.pressed
@@ -474,44 +752,157 @@ export function Select({
           typeof style === "function" ? style(state) : style,
         ]}
       >
-        <Text
-          size={controlSizes[size].text}
-          tone={selectedOption ? "default" : "muted"}
-        >
-          {selectedOption?.label ?? placeholder}
-        </Text>
+        <View style={styles.fill}>
+          {labelPlacement === "inside" && (
+            <Label size="xs" tone="muted">
+              {label}
+            </Label>
+          )}
+          <Text
+            size={controlSizes[size].text}
+            tone={multi?.values.length || list.selected ? "default" : "muted"}
+          >
+            {text}
+          </Text>
+        </View>
+        <View
+          style={{
+            width: 8,
+            height: 8,
+            borderBottomWidth: 2,
+            borderRightWidth: 2,
+            borderColor: theme.colors.foregroundMuted,
+            transform: [{ rotate: "45deg" }],
+          }}
+        />
       </Pressable>
+      {!!multi?.values.length && (
+        <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+          {multi.visible.map((o) => (
+            <Button
+              key={o.value}
+              variant="outline"
+              size="sm"
+              disabled={!!disabled || !!o.disabled}
+              accessibilityLabel={multi.removeLabel?.(o.label)}
+              onPress={() => multi.toggle(o)}
+            >
+              {o.label + " ×"}
+            </Button>
+          ))}
+        </View>
+      )}
+      <FieldNotes helperText={helperText} error={error} />
       <ModalSurface
-        open={open}
+        open={open && !disabled}
         onClose={close}
         label={label}
         returnFocus={trigger}
       >
+        {searchable && (
+          <Input
+            accessibilityLabel={searchLabel}
+            placeholder={searchLabel}
+            value={list.query}
+            onValueChange={list.search}
+            autoCorrect={false}
+            autoCapitalize="none"
+            accentColor={accentColor}
+          />
+        )}
         <ScrollView style={styles.chooser} keyboardShouldPersistTaps="handled">
-          {options.map((option) => (
+          {list.items.map((option) => (
             <ChoiceView
               key={option.value}
-              radio
+              radio={!multi}
               label={option.label}
-              selected={option.value === selected}
-              disabled={option.disabled ?? false}
+              selected={multi?.selected(option) ?? option.value === selected}
+              disabled={multi?.unavailable(option) ?? option.disabled ?? false}
+              accentColor={accentColor}
               style={styles.option}
               changeSelection={() => {
+                if (multi) {
+                  multi.toggle(option);
+                  return;
+                }
+                list.remember(option);
                 setSelected(option.value);
                 close();
               }}
             />
           ))}
-          {options.length === 0 && (
-            <Text tone="muted">No options available.</Text>
+          {list.loading ? (
+            <Text accessibilityLiveRegion="polite" tone="muted">
+              {loadingText ?? "Loading…"}
+            </Text>
+          ) : list.failed ? (
+            <>
+              <Text accessibilityRole="alert">
+                {loadErrorText ?? "Could not load options."}
+              </Text>
+              <Button variant="outline" onPress={list.retry}>
+                Retry
+              </Button>
+            </>
+          ) : (
+            list.total === 0 && (
+              <Text accessibilityLiveRegion="polite" tone="muted">
+                {emptyText ?? "No options available."}
+              </Text>
+            )
           )}
+          {list.pages > 1 && (
+            <>
+              <Text accessibilityLiveRegion="polite" tone="muted" size="sm">
+                Page {list.page} of {list.pages}
+              </Text>
+              <View style={[styles.feedback, { flexWrap: "wrap" }]}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={list.page === 1}
+                  onPress={() => list.goTo(list.page - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={list.page === list.pages}
+                  onPress={() => list.goTo(list.page + 1)}
+                >
+                  Next
+                </Button>
+              </View>
+            </>
+          )}
+          {clearable &&
+            (multi ? multi.values.length > 0 : selected !== null) && (
+              <Button
+                variant="ghost"
+                tone="neutral"
+                onPress={() => {
+                  if (multi) {
+                    multi.clear();
+                    return;
+                  }
+                  setSelected(null);
+                  close();
+                }}
+              >
+                Clear selection
+              </Button>
+            )}
         </ScrollView>
-        <ChoiceCancel close={close} />
+        {multi ? (
+          <Button onPress={close}>{multi.doneLabel}</Button>
+        ) : (
+          <ChoiceCancel close={close} />
+        )}
       </ModalSurface>
-    </>
+    </View>
   );
-}
-
+});
 function ChoiceCancel({ close }: { close: () => void }) {
   const { theme } = useTheme();
   return (
@@ -524,3 +915,44 @@ function ChoiceCancel({ close }: { close: () => void }) {
     </Pressable>
   );
 }
+
+export const Select: NativeComponent<SelectProps, typeof Pressable> =
+  forwardRef<ComponentRef<typeof Pressable>, SelectProps>(
+    function Select(props, ref) {
+      return <SelectBase {...props} ref={ref} />;
+    },
+  );
+export interface MultiSelectProps
+  extends
+    Omit<SelectProps, "value" | "defaultValue" | "onValueChange">,
+    MultiSelectOptions {}
+type MultiModel = ReturnType<typeof useMultiSelection> &
+  Pick<MultiSelectOptions, "doneLabel" | "removeLabel">;
+export const MultiSelect: NativeComponent<MultiSelectProps, typeof Pressable> =
+  /* @__PURE__ */ forwardRef<ComponentRef<typeof Pressable>, MultiSelectProps>(
+    function MultiSelect(all, ref) {
+      const {
+        value,
+        defaultValue,
+        onValueChange,
+        maxSelected,
+        doneLabel = "Done",
+        removeLabel = (label: string) => "Remove " + label,
+        ...props
+      } = all;
+      const multi = useMultiSelection({
+        value,
+        defaultValue,
+        onValueChange,
+        ...(maxSelected === undefined ? {} : { maxSelected }),
+        options: props.options,
+      });
+      return (
+        <SelectBase
+          {...props}
+          multi={{ ...multi, doneLabel, removeLabel }}
+          ref={ref}
+        />
+      );
+    },
+  );

@@ -6,6 +6,18 @@ Reusable state and preference hooks for React, Next.js, and React Native. The pa
 npm install @lucarix/hooks
 ```
 
+## Field utilities
+
+- `textRule({ type, required, minLength, maxLength, messages, validate })` returns a synchronous validator. It produces the first message or undefined. Email is the built-in syntax check. Empty optional values skip built-in length and email checks. A supplied validator can apply domain-specific checks.
+- `useFieldFeedback(value, initial, rules, options)` shares validation timing and character counts between web and native controls. Call `change(next)`, `blur()` and `reset()` from the host. An explicit error takes priority.
+- `useOptionList(props, value, open)` provides the current page, selection, query and result state for a picker. Call `search(query)`, `goTo(page)` and `retry()` for navigation. Call `remember(option)` before closing after a remote selection. Pass `options` for local filtering or `loadOptions` for remote pages. Remote requests receive a one-based page, a page size, the raw query and an abort signal. Results contain the current page's options and the total number of matches.
+
+## Formatted fields
+
+- `currencyCodec` converts locale-specific editing text to a decimal string. Its `format`, `parse`, `edit` and `validate` helpers also support custom controls. The defaults are INR and en-IN.
+- `useCurrencyField`, `usePhoneField` and `useOtpField` expose a display value, input handler, validation and reset. Use controlled `value` with `onValueChange` or uncontrolled `defaultValue`.
+- `useMultiSelection` retains labels between option pages, limits selection and keeps disabled choices locked. `useDateRange` supplies two picker bindings with linked constraints.
+
 ## Shared hooks
 
 Import these hooks from `@lucarix/hooks` on any platform.
