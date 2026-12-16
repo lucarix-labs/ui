@@ -12,7 +12,7 @@ export default defineConfig({
     },
     minify: false,
     rolldownOptions: {
-      external: [/^react(?:\/|$)/, "react-native"],
+      external: [/^libphonenumber-js\//, /^react(?:\/|$)/, "react-native"],
       output: { banner: '"use client";' },
     },
   },

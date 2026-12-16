@@ -2,6 +2,7 @@
 
 import { bindInput, useForm } from "@lucarix/forms";
 import * as UI from "@lucarix/ui";
+import { Motion } from "@lucarix/motion";
 import * as Charts from "@lucarix/charts";
 import { RotateCcw } from "@lucarix/icons";
 import { useState } from "react";
@@ -777,6 +778,37 @@ export function SparklineExample() {
   );
 }
 
+export function MotionExample() {
+  const [visible, setVisible] = useState(true);
+  return (
+    <UI.Stack gap="sm">
+      <UI.Button onClick={() => setVisible(!visible)}>
+        {visible ? "Hide receipt" : "Show receipt"}
+      </UI.Button>
+      <Motion visible={visible} preset="slide" duration={320} distance={18}>
+        <UI.Card>
+          <UI.Text>Payment received · Order #1042</UI.Text>
+        </UI.Card>
+      </Motion>
+    </UI.Stack>
+  );
+}
+
+export function PercentageInputExample() {
+  return (
+    <UI.PercentageInput
+      label="Discount"
+      locale="en-US"
+      defaultValue="12.5"
+      fractionDigits={1}
+      min={0}
+      max={50}
+      labelPlacement="inside"
+      helperText="Choose a discount from 0% to 50%."
+    />
+  );
+}
+
 export function CurrencyInputExample() {
   return (
     <UI.CurrencyInput
@@ -793,7 +825,7 @@ export function PhoneInputExample() {
   return (
     <UI.PhoneInput
       label="Mobile number"
-      callingCode="+91"
+      country="IN"
       placeholder="+91 98765 43210"
       helperText="Include a country code outside India."
     />
@@ -823,20 +855,36 @@ export function OtpInputExample() {
 }
 
 export function MultiSelectExample() {
+  const directory = Array.from({ length: 1000 }, (_, index) => ({
+    value: String(index + 1),
+    label: "Team " + (index + 1),
+  }));
   return (
     <UI.MultiSelect
       label="Teams"
-      options={[
-        "Design",
-        "Engineering",
-        "Marketing",
-        "Operations",
-        "Product",
-      ].map((label) => ({ label, value: label }))}
+      options={[]}
       searchable
-      pageSize={3}
+      virtualized
+      pageSize={200}
       maxSelected={3}
       clearable
+      loadOptions={async ({ query, cursor, pageSize }) => {
+        const matches = directory.filter((item) =>
+          item.label.toLowerCase().includes(query.toLowerCase()),
+        );
+        const start =
+          cursor === null
+            ? 0
+            : matches.findIndex((item) => item.value === cursor) + 1;
+        const options = matches.slice(start, start + pageSize);
+        return {
+          options,
+          nextCursor:
+            start + options.length < matches.length
+              ? options[options.length - 1]!.value
+              : null,
+        };
+      }}
     />
   );
 }

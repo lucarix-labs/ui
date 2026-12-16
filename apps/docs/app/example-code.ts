@@ -30,6 +30,10 @@ export function exampleCode(name: string, isNative = false) {
       : 'import * as UI from "@lucarix/ui";',
     body.includes("useForm(") &&
       'import { bindInput, useForm } from "@lucarix/forms";',
+    body.includes("<Motion ") &&
+      (isNative
+        ? 'import { Motion } from "@lucarix/motion/native";'
+        : 'import { Motion } from "@lucarix/motion";'),
     body.includes("Charts.") &&
       (isNative
         ? 'import * as Charts from "@lucarix/charts/native";'

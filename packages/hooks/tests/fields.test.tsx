@@ -117,4 +117,43 @@ describe("shared field behavior", () => {
     expect(result.current.query).toBe("team");
     expect(result.current.total).toBe(0);
   });
+  it("uses opaque cursors across previous, retry and search", async () => {
+    vi.useFakeTimers();
+    const requests: OptionRequest[] = [];
+    const loadOptions = async (request: OptionRequest) => {
+      requests.push(request);
+      if (requests.length === 2) throw new Error("offline");
+      return {
+        options: [{ label: "Team", value: "team" }],
+        nextCursor: request.cursor ? null : "a+/=",
+      };
+    };
+    const { result } = renderHook(() =>
+      useOptionList({ options: [], loadOptions }, null, true),
+    );
+    const advance = () => act(() => vi.advanceTimersByTimeAsync(250));
+    await advance();
+    expect(result.current.pageText).toBe("Page 1");
+    act(() => result.current.goTo(2));
+    await advance();
+    expect(result.current.failed).toBe(true);
+    act(() => result.current.retry());
+    await advance();
+    expect(result.current.pages).toBe(2);
+    act(() => result.current.goTo(1));
+    await advance();
+    act(() => result.current.goTo(2));
+    await advance();
+    act(() => result.current.search("new"));
+    await advance();
+    expect(requests.map((r) => r.cursor)).toEqual([
+      null,
+      "a+/=",
+      "a+/=",
+      null,
+      "a+/=",
+      null,
+    ]);
+    expect(result.current.page).toBe(1);
+  });
 });

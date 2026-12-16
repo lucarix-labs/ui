@@ -7,6 +7,8 @@ node_modules/
 *.p12
 *.jks
 *.keystore
+/packages/motion/dist/
+/packages/motion/coverage/
 /packages/charts/dist/
 /packages/charts/coverage/
 /packages/forms/dist/

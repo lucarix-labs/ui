@@ -12,7 +12,7 @@ export default function ComponentIndex() {
     <div className="docs-width reference">
       <h1>Components</h1>
       <p>
-        Explore 63 web components, 54 native components and six shared charts.
+        Explore 65 web components, 56 native components and six shared charts.
         Components available on both platforms appear once.
       </p>
       <CatalogSearch />

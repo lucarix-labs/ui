@@ -4,7 +4,7 @@ The [extended component guide](EXTENDED.md) covers native scheduling, form contr
 
 The [advanced component guide](ADVANCED.md) covers app bars, safe areas, list actions, pull-to-refresh, and keyboard-aware screens.
 
-Lucarix UI provides a theme provider and 32 foundation components for React Native CLI and Expo. The [field examples](FOUNDATION.md#labels-feedback-and-search) cover inside labels, email feedback and paged selection. It supplies platform-independent tokens and follows the device's color scheme and reduced-motion preference. See the [foundation guide](FOUNDATION.md) for the component API and usage.
+Lucarix UI provides a theme provider and 33 foundation components for React Native CLI and Expo. The [field examples](FOUNDATION.md#labels-feedback-and-search) cover inside labels, email feedback and paged selection. It supplies platform-independent tokens and follows the device's color scheme and reduced-motion preference. See the [foundation guide](FOUNDATION.md) for the component API and usage.
 
 ```tsx
 import { ThemeProvider, useTheme } from "@lucarix/native";
@@ -38,7 +38,7 @@ The provider uses React context and renders its children directly. Apply tokens 
 
 ## Advanced fields and forms
 
-Use `CurrencyInput`, `PhoneInput`, `PasswordInput`, `OtpInput`, `MultiSelect`, `DateRangePicker` and `FormErrorSummary` with the same value shapes on web and mobile. Format amounts from decimal strings, preserve leading zeros in codes and use calendar dates for ranges.
+Use `CurrencyInput`, `PercentageInput`, `PhoneInput`, `PasswordInput`, `OtpInput`, `MultiSelect`, `DateRangePicker` and `FormErrorSummary` with the same value shapes on web and mobile. Format amounts from decimal strings, preserve leading zeros in codes and use calendar dates for ranges.
 
 ```tsx
 <MultiSelect

@@ -3,11 +3,37 @@ import { act, renderHook } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
 import {
   currencyCodec,
+  percentageCodec,
+  countryPhoneNumber,
+  usePhoneField,
   phoneNumber,
   useDateRange,
   useMultiSelection,
   useOtpField,
 } from "../src/index.js";
+it("round trips percentages in points with locale-specific signs, bounds and precision", () => {
+  for (const locale of ["de-DE", "en-US", "tr-TR", "en-IN"]) {
+    const codec = percentageCodec({ locale, min: -10, max: 200 });
+    expect(codec.parse(codec.format("-1.50"))).toBe("-1.50");
+    expect(codec.validate("200.01")).toBeTruthy();
+    expect(codec.validate("5.123")).toBeTruthy();
+    expect(codec.validate("0")).toBeUndefined();
+  }
+  expect(percentageCodec().format("12.5")).toBe("12.50%");
+  expect(percentageCodec().validate("-1")).toBeTruthy();
+  expect(percentageCodec({ fractionDigits: 0 }).format("100")).toBe("100%");
+});
+it("handles trunk prefixes, significant zeroes and international overrides", () => {
+  expect(countryPhoneNumber("020 7946 0018", "GB")).toBe("+442079460018");
+  expect(countryPhoneNumber("02 3661 8300", "IT")).toBe("+390236618300");
+  expect(countryPhoneNumber("00 44 20 7946 0018", "IN")).toBe("+442079460018");
+  const { result } = renderHook(() => usePhoneField({ country: "US" }));
+  act(() => result.current.input("+1 123 456 7890"));
+  expect(result.current.validate()).toBeTruthy();
+  act(() => result.current.input("415 555 2671"));
+  expect(result.current.current).toBe("+14155552671");
+  expect(result.current.validate()).toBeUndefined();
+});
 it("preserves large minor units, locale separators and negative zero", () => {
   const money = currencyCodec({
     locale: "de-DE",

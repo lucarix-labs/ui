@@ -21,7 +21,7 @@ import { DataSelect } from "./data-select.js";
 import type { DataSelectProps } from "./data-select.js";
 import styles from "../styles/foundation.module.css";
 export type { DataSelectProps } from "./data-select.js";
-export type { SelectOption, OptionPage, OptionRequest } from "@lucarix/hooks";
+export type { SelectOption, OptionPage, CursorPage, OptionRequest } from "@lucarix/hooks";
 
 export interface InputProps
   extends

@@ -1,3 +1,4 @@
+import { Motion, type MotionOptions } from "@lucarix/motion";
 import * as UI from "@lucarix/ui";
 import * as demos from "./web-examples";
 import type { ComponentName } from "./catalog";
@@ -10,6 +11,8 @@ export const featured = [
   "Input",
   "MultiSelect",
   "CurrencyInput",
+  "PercentageInput",
+  "Motion",
   "PhoneInput",
   "PasswordInput",
   "OtpInput",
@@ -28,6 +31,7 @@ export const labels: Partial<Record<ExampleName, string>> = {
   Input: "Work email",
   MultiSelect: "Teams",
   CurrencyInput: "Budget",
+  PercentageInput: "Discount",
   PhoneInput: "Mobile number",
   PasswordInput: "New password",
   OtpInput: "Verification code",
@@ -53,7 +57,15 @@ export const initial = {
   allowNegative: false,
   maxSelected: 3,
   length: 6,
-  callingCode: "+91",
+  country: "IN" as "IN" | "US" | "GB" | "DE" | "AU" | "SG",
+  fractionDigits: 1,
+  locale: "en-US",
+  virtualized: false,
+  optionHeight: 48,
+  preset: "slide" as "slide" | "scale" | "fade",
+  duration: 320,
+  distance: 18,
+  reducedMotion: false,
   minLength: 8,
   size: "md" as "sm" | "md" | "lg",
   variant: "solid" as "solid" | "outline" | "ghost",
@@ -64,6 +76,10 @@ export const initial = {
 };
 export type Settings = typeof initial;
 export type Sources = Record<string, { web?: string; native?: string }>;
+const largeTeams = Array.from({ length: 500 }, (_, i) => ({
+  label: "Team " + (i + 1),
+  value: String(i + 1),
+}));
 const teams = [
   "Design",
   "Engineering",
@@ -75,9 +91,28 @@ const teams = [
 function jsxProps(props: object) {
   return Object.entries(props)
     .map(([key, value]) =>
-      value === true ? key : key + "={" + JSON.stringify(value) + "}",
+      value === true
+        ? key
+        : value === largeTeams
+          ? 'options={Array.from({length:500},(_,i)=>({label:"Team "+(i+1),value:String(i+1)}))}'
+          : key + "={" + JSON.stringify(value) + "}",
     )
     .join("\n        ");
+}
+function PreviewMotion(props: Omit<MotionOptions, "visible">) {
+  const [visible, setVisible] = useState(true);
+  return (
+    <UI.Stack gap="sm">
+      <UI.Button onClick={() => setVisible(!visible)}>
+        {visible ? "Hide receipt" : "Show receipt"}
+      </UI.Button>
+      <Motion visible={visible} {...props}>
+        <UI.Card>
+          <UI.Text>Payment received · Order #1042</UI.Text>
+        </UI.Card>
+      </Motion>
+    </UI.Stack>
+  );
 }
 function PreviewButton({
   label,
@@ -111,7 +146,11 @@ export function configure(
     allowNegative,
     maxSelected,
     length,
-    callingCode,
+    country,
+    fractionDigits,
+    locale,
+    virtualized,
+    optionHeight,
     minLength,
     size,
     variant,
@@ -122,7 +161,13 @@ export function configure(
   } = settings;
   const field = { label, labelPlacement, size },
     text = { ...field, required, validateOn },
-    picker = { ...field, searchable, pageSize, clearable, options: teams };
+    picker = {
+      ...field,
+      searchable,
+      ...(virtualized ? { virtualized, optionHeight } : { pageSize }),
+      clearable,
+      options: virtualized ? largeTeams : teams,
+    };
   const entry = sources[name]?.[native ? "native" : "web"] ?? "";
   const imports = native
     ? 'import * as UI from "@lucarix/native";'
@@ -198,10 +243,18 @@ export function configure(
       return snippet(name, p, <UI.Textarea {...p} />);
     }
     case "Select":
-      return snippet(name, picker, <UI.Select {...picker} />);
+      return snippet(
+        name,
+        picker,
+        <UI.Select key={String(virtualized)} {...picker} />,
+      );
     case "MultiSelect": {
       const p = { ...picker, maxSelected };
-      return snippet(name, p, <UI.MultiSelect {...p} />);
+      return snippet(
+        name,
+        p,
+        <UI.MultiSelect key={String(virtualized)} {...p} />,
+      );
     }
     case "CurrencyInput": {
       const p = {
@@ -214,9 +267,50 @@ export function configure(
       };
       return snippet(name, p, <UI.CurrencyInput {...p} />);
     }
+    case "Motion": {
+      const { preset, duration, distance, reducedMotion } = settings;
+      const props = { preset, duration, distance, reducedMotion };
+      return {
+        element: <PreviewMotion {...props} />,
+        code: entry
+          .replace("<UI.ThemeProvider>", () => provider)
+          .replace(
+            /<Motion\s+visible=\{visible\}[^>]*>/,
+            () => "<Motion visible={visible} " + jsxProps(props) + ">",
+          ),
+      };
+    }
+    case "PercentageInput": {
+      const p = {
+        ...text,
+        locale,
+        fractionDigits,
+        min: allowNegative ? -100 : 0,
+        max: 100,
+        defaultValue: fractionDigits ? "12.5" : "12",
+      };
+      return snippet(
+        name,
+        p,
+        <UI.PercentageInput key={fractionDigits} {...p} />,
+      );
+    }
     case "PhoneInput": {
-      const p = { ...text, callingCode, placeholder: callingCode + " …" };
-      return snippet(name, p, <UI.PhoneInput {...p} />);
+      const examples = {
+        IN: "98765 43210",
+        US: "(415) 555-2671",
+        GB: "020 7946 0018",
+        DE: "030 123456",
+        AU: "02 9374 4000",
+        SG: "8123 4567",
+      };
+      const p = {
+        ...text,
+        country,
+        placeholder: examples[country],
+        helperText: "Enter a local number or start with + for another country.",
+      };
+      return snippet(name, p, <UI.PhoneInput key={country} {...p} />);
     }
     case "PasswordInput": {
       const p = {

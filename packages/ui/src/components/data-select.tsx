@@ -2,6 +2,7 @@ import {
   forwardRef,
   useEffect,
   useId,
+  useMemo,
   useImperativeHandle,
   useRef,
   useState,
@@ -92,17 +93,50 @@ const SelectBase = /* @__PURE__ */ forwardRef<
     setLocal(defaultValue);
     multi?.reset();
   });
-  const enabled = list.items.filter(
-    (item) => !(multi?.unavailable(item) ?? item.disabled),
+  const virtual = props.virtualized ?? list.items.length > 100;
+  const height = Number.isFinite(props.optionHeight)
+    ? Math.max(44, props.optionHeight!)
+    : 48;
+  const [scrollTop, setScrollTop] = useState(0);
+  const start = Math.max(0, Math.floor(scrollTop / height) - 4);
+  const end = Math.min(list.items.length, start + 24);
+  const enabled = useMemo(
+    () =>
+      list.items.filter((item) => !(multi?.unavailable(item) ?? item.disabled)),
+    [list.items, multi],
   );
-  const current = enabled.find((item) => item.value === active) ?? enabled[0];
-  const activeId = current
-    ? listId + "-" + list.items.indexOf(current)
-    : undefined;
+  const current = useMemo(
+    () => enabled.find((item) => item.value === active) ?? enabled[0],
+    [enabled, active],
+  );
+  const activeIndex = useMemo(
+    () => (current ? list.items.indexOf(current) : -1),
+    [list.items, current],
+  );
+  const activeId = current ? listId + "-" + activeIndex : undefined;
+  const indices = Array.from(
+    { length: Math.max(0, end - start) },
+    (_, i) => start + i,
+  );
+  // Keep aria-activedescendant mounted even while scrolling with a pointer.
+  if (activeIndex >= 0 && (activeIndex < start || activeIndex >= end))
+    indices.push(activeIndex);
   useEffect(() => {
-    if (open && activeId)
+    setScrollTop(0);
+    if (listbox.current) listbox.current.scrollTop = 0;
+  }, [open, list.page, list.query, virtual, height]);
+  useEffect(() => {
+    if (!open || !activeId) return;
+    const box = listbox.current;
+    if (virtual && box) {
+      const top = activeIndex * height;
+      if (top < box.scrollTop) box.scrollTop = top;
+      else if (top + height > box.scrollTop + box.clientHeight)
+        box.scrollTop = Math.max(0, top + height - box.clientHeight);
+      setScrollTop(box.scrollTop);
+    } else
       document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" });
-  }, [activeId, open, list.page, list.query]);
+  }, [activeId, activeIndex, open, list.page, list.query, virtual, height]);
   function pick(option: SelectOption | null) {
     if (disabled || option?.disabled) return;
     if (multi) {
@@ -163,6 +197,44 @@ const SelectBase = /* @__PURE__ */ forwardRef<
         return;
     }
     event.preventDefault();
+  }
+  function renderOption(item: SelectOption, index: number) {
+    return (
+      <div
+        key={item.value}
+        id={listId + "-" + index}
+        role="option"
+        aria-posinset={virtual ? index + 1 : undefined}
+        aria-setsize={virtual ? list.items.length : undefined}
+        style={
+          virtual
+            ? {
+                position: "absolute",
+                insetInline: 0,
+                top: index * height,
+                height,
+                minBlockSize: 0,
+              }
+            : undefined
+        }
+        aria-selected={multi?.selected(item) ?? selected === item.value}
+        aria-disabled={multi?.unavailable(item) ?? item.disabled}
+        data-active={item === current || undefined}
+        onPointerMove={() => {
+          if (!(multi?.unavailable(item) ?? item.disabled))
+            setActive(item.value);
+        }}
+        onClick={() => pick(item)}
+      >
+        {virtual ? (
+          <span className={styles.optionLabel} title={item.label}>
+            {item.label}
+          </span>
+        ) : (
+          item.label
+        )}
+      </div>
+    );
   }
   const searchLabel =
     props.searchPlaceholder ?? "Search " + label.toLowerCase();
@@ -270,40 +342,43 @@ const SelectBase = /* @__PURE__ */ forwardRef<
             tabIndex={searchable ? undefined : 0}
             aria-activedescendant={searchable ? undefined : activeId}
             aria-busy={list.loading}
+            onScroll={
+              virtual
+                ? (event) => setScrollTop(event.currentTarget.scrollTop)
+                : undefined
+            }
             onKeyDown={keydown}
           >
-            {list.items.map((item, index) => (
+            {virtual ? (
               <div
-                key={item.value}
-                id={listId + "-" + index}
-                role="option"
-                aria-selected={multi?.selected(item) ?? selected === item.value}
-                aria-disabled={multi?.unavailable(item) ?? item.disabled}
-                data-active={item === current || undefined}
-                onPointerMove={() => {
-                  if (!(multi?.unavailable(item) ?? item.disabled))
-                    setActive(item.value);
+                role="presentation"
+                style={{
+                  position: "relative",
+                  height: list.items.length * height,
                 }}
-                onClick={() => pick(item)}
               >
-                {item.label}
+                {indices.map((index) =>
+                  renderOption(list.items[index]!, index),
+                )}
               </div>
-            ))}
+            ) : (
+              list.items.map(renderOption)
+            )}
           </div>
           <div className={styles.status} role="status">
             {list.loading
               ? (props.loadingText ?? "Loading…")
               : list.failed
                 ? (props.loadErrorText ?? "Could not load options.")
-                : !list.total
+                : !list.items.length
                   ? (props.emptyText ?? "No options available.")
                   : list.pages > 1
-                    ? "Page " + list.page + " of " + list.pages
+                    ? list.pageText
                     : null}
           </div>
           {list.failed && (
             <Button size="sm" variant="outline" onClick={list.retry}>
-              Retry
+              {props.retryLabel ?? "Retry"}
             </Button>
           )}
           {list.pages > 1 && (
@@ -311,18 +386,18 @@ const SelectBase = /* @__PURE__ */ forwardRef<
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={list.page === 1}
+                disabled={list.loading || list.page === 1}
                 onClick={() => page(list.page - 1)}
               >
-                Previous
+                {props.previousLabel ?? "Previous"}
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                disabled={list.page === list.pages}
+                disabled={list.loading || list.page === list.pages}
                 onClick={() => page(list.page + 1)}
               >
-                Next
+                {props.nextLabel ?? "Next"}
               </Button>
             </div>
           )}

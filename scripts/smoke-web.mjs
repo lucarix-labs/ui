@@ -749,6 +749,24 @@ async function checkComponentStudio(page) {
   await select("Phone Input");
   await control("Mobile number").fill("99888 77777");
   assert.equal(await control("Mobile number").inputValue(), "+919988877777");
+  await select("Percentage Input");
+  await control("Discount").fill("17.5");
+  await page.keyboard.press("Tab");
+  assert.equal(await control("Discount").inputValue(), "17.5%");
+  await select("Motion");
+  await click("Hide receipt");
+  await studio
+    .getByText("Payment received · Order #1042")
+    .waitFor({ state: "hidden" });
+  await click("Show receipt");
+  await studio.getByText("Payment received · Order #1042").waitFor();
+  await select("Multi Select");
+  await studio.getByRole("switch", { name: "Virtualize 500 teams" }).click();
+  await team.click();
+  const listbox = page.getByRole("listbox");
+  await listbox.getByRole("option", { name: "Team 1", exact: true }).waitFor();
+  assert.ok((await listbox.getByRole("option").count()) < 30);
+  await page.keyboard.press("Escape");
   await select("Date Range Picker");
   await studio.getByRole("button", { name: /Start date/ }).click();
   await page.keyboard.press("Escape");
@@ -1148,7 +1166,7 @@ try {
   const pages = routes.filter(
     (entry) => entry.isDirectory() && !entry.name.startsWith("__next."),
   );
-  assert.equal(pages.length, 76);
+  assert.equal(pages.length, 78);
   for (const page of pages) {
     const html = await readFile(
       join(docsRoot, "components", page.name, "index.html"),

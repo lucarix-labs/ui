@@ -2,9 +2,9 @@
 
 Lucarix UI is an npm monorepo for shared React and React Native components, design tokens, and icons.
 
-**Local preview.** Use the workspace while the first npm release is in preparation. The documentation includes 76 reference pages covering 63 web components, 54 native components (47 shared names), and six charts. The landing page imports components, icons, charts and themes directly from the local packages.
+**Local preview.** Use the workspace while the first npm release is in preparation. The documentation includes 78 reference pages covering 65 web components, 56 native components (49 shared names), and six charts. The landing page imports components, icons, charts and themes directly from the local packages.
 
-Start in **Component Studio**. Try the two-step project form, change properties and use **Get code** for React or React Native. **Themes** exports a TypeScript configuration for both providers. **Icons** searches 64 shared designs and exports SVG or component code. Open **Try Component Studio** in the native demo to run the fields on a phone.
+Start in **Component Studio**. Try Motion, set the country on PhoneInput, or change the locale and decimal places on PercentageInput. Enable **Virtualize 500 teams** in Select or MultiSelect to test a large list. Try the two-step project form, change properties and use **Get code** for React or React Native. **Themes** exports a TypeScript configuration for both providers. **Icons** searches 64 shared designs and exports SVG or component code. Open **Try Component Studio** in the native demo to run the fields on a phone.
 
 Choose **Customize a form** on the home page. Try an incomplete email, search for a team and change the label position. The React and React Native views generate code using the current settings. The preview runs locally and sends no invitations.
 
@@ -23,6 +23,7 @@ See the [field guide and roadmap](FIELD_GUIDE.md), [web fields](packages/ui/FOUN
 | `packages/icons`   | `@lucarix/icons` shared icons             |
 | `packages/hooks`   | `@lucarix/hooks` shared hooks             |
 | `packages/charts`  | `@lucarix/charts` React and native charts |
+| `packages/motion`      | [Fade, slide and scale transitions](packages/motion/README.md) for both platforms |
 | `packages/forms`   | `@lucarix/forms` React and native forms   |
 
 Use Node.js 24 (24.3 or newer) and npm 11. From the repository root, run `npm ci`, then `npm run build` and `npm run dev -w @lucarix/docs`. Build from the full checkout because the docs extract copyable code from both `apps/docs/app/web-examples.tsx` and `apps/native-demo/ReferenceExamples.tsx`.

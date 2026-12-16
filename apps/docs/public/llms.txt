@@ -8,4 +8,4 @@
 - [Examples and Android screenshots](https://ui.lucarix.com/examples/)
 - [Component routes](https://ui.lucarix.com/sitemap.xml)
 
-Web components use @lucarix/ui and @lucarix/ui/styles.css. React Native CLI and Expo use @lucarix/native. Both packages expose their own ThemeProvider. The workspace includes @lucarix/tokens, @lucarix/hooks, @lucarix/charts, @lucarix/icons and @lucarix/forms.
+Web components use @lucarix/ui and @lucarix/ui/styles.css. React Native CLI and Expo use @lucarix/native. Both packages expose their own ThemeProvider. The workspace includes @lucarix/tokens, @lucarix/hooks, @lucarix/charts, @lucarix/icons, @lucarix/motion and @lucarix/forms.

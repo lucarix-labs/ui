@@ -390,3 +390,28 @@ Keep money and verification codes as strings. An amount uses a dot for the decim
 The multi-select keeps an ordered array of values across searches and pages. Disabled items stay locked. Date ranges use `{ start, end }` with YYYY-MM-DD strings or null. A start moved beyond the end automatically clears the old end.
 
 For a stepped form, pass `form.summary` to `FormErrorSummary` and use the form package's `bindInput` and `bindMultiSelect`. Form rules own validation on bound inputs.
+
+## Percentages, phone regions and large lists
+
+Inside a ThemeProvider, use the same field props on both platforms.
+
+```tsx
+import { PercentageInput, PhoneInput, MultiSelect } from "@lucarix/ui";
+
+export function OrderFields() {
+  return (
+    <>
+      <PercentageInput label="Discount" defaultValue="12.5" fractionDigits={1} min={0} max={50} />
+      <PhoneInput label="Contact" country="GB" placeholder="020 7946 0018" />
+      <MultiSelect label="Teams" searchable virtualized optionHeight={52}
+        options={Array.from({ length: 500 }, (_, i) => ({
+          value: String(i), label: "Team " + (i + 1)
+        }))} />
+    </>
+  );
+}
+```
+
+Percentage values are decimal strings in points. Set `locale` to localize the percent sign and decimal separator. The default range is 0 to 100. A two-letter `country` uses national dialing rules and takes precedence over `callingCode`. Valid numbers emit international E.164 strings. Validation cannot verify ownership.
+
+Select and MultiSelect window pages above 100 rows automatically. Use `virtualized={false}` for a full list. For cursor pagination, use `options={[]}` and supply `loadOptions` with a function that accepts query, cursor, pageSize and signal. Return options and nextCursor. A null cursor starts the search and a null nextCursor marks the last page.

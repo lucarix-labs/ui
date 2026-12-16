@@ -52,7 +52,8 @@ Open **Component Studio** on the documentation home page. Pick a component, chan
 | Control | Value and behavior |
 | --- | --- |
 | `CurrencyInput` | Use a decimal string such as `"12500.50"`. Select `currency`, `locale`, `fractionDigits` or `allowNegative`. Formatting happens on blur. The model retains exact digits, including intermediate editing states. Validate before saving. |
-| `PhoneInput` | Set `callingCode="+91"` for local input or enter an international prefix. Punctuation is removed. `minDigits` counts the country code. This is a syntax check. It cannot confirm ownership or regional numbering rules. |
+| `PercentageInput` | Use percentage points as a decimal string. A value of `"12.5"` means 12.5%. Set `min`, `max`, `fractionDigits` and `locale`. Defaults are 0 to 100 with two decimal places. |
+| `PhoneInput` | Set `country="GB"` for national numbering rules. Explicit international numbers override the country. Valid input emits E.164. Incomplete input remains editable. With only `callingCode`, the existing prefix and digit checks still apply. Validation cannot establish ownership. |
 | `OtpInput` | Set `length` from 1 to 12 and receive a string in `onComplete`. Paste, autofill and keyboard input share one accessible field. A leading zero survives. The application owns verification and expiry. |
 | `PasswordInput` | Use `minLength`, `autoComplete`, `showLabel` and `hideLabel`. The password starts concealed. |
 | `MultiSelect` | Supply a readonly string array, stable option values and optional `searchable`, `pageSize`, `loadOptions`, `maxSelected` and `clearable`. Disabled options remain locked. Selected labels survive remote page changes. Each web selection contributes an entry to `FormData.getAll(name)`. |
@@ -61,9 +62,13 @@ Open **Component Studio** on the documentation home page. Pick a component, chan
 
 `bindInput` gives the form ownership of validation. Put the matching rules in `useForm` when binding a formatted input, including a required rule when blanks are invalid. Use `currencyCodec({ currency, locale }).validate` for a canonical amount string.
 
+## Large directories
+
+Select and MultiSelect accept numbered pages with `{options, total}` or cursor pages with `{options, nextCursor}`. The first request has a null cursor. Return null for the last page. Each query starts a new cursor history. Forward the supplied AbortSignal to fetch so obsolete searches can stop work. Use the [web example](apps/docs/app/web-examples.tsx) or [native example](apps/native-demo/ReferenceExamples.tsx) for a working local directory.
+
+Pages above 100 items render a window of options by default. Use `virtualized` to opt in on smaller pages, or pass false for wrapping web labels. Virtualized web rows default to 48 pixels and truncate long text. Native rows grow with text. Set `optionHeight` to adjust row size. Customize navigation with `nextLabel`, `previousLabel`, `retryLabel` and `pageLabel`. Cursor navigation passes null as the total page count to `pageLabel`.
+
 ## Remaining work
 
-- Add cursor pagination and virtualized option lists for very large directories.
 - Extend locale overrides to every built-in action. Test long translated labels, TalkBack, VoiceOver and keyboard focus with real users.
-- Add percentage input, complete country-specific phone parsing and region-aware samples.
 - Add domain examples for rejected files and expired codes, then test recovery on devices.

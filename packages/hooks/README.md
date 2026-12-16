@@ -110,3 +110,9 @@ export function Preferences() {
 ```
 
 The shared and web exports support React 18.2 and React 19. The native export targets React Native 0.88 with its compatible React version.
+
+## Formatted values and pagination
+
+`percentageCodec({ locale: "de-DE", fractionDigits: 1 }).parse("12,5 %")` returns `"12.5"`. The corresponding `usePercentageField` hook handles editing, formatting and validation. Use `countryPhoneNumber("020 7946 0018", "GB")` to normalize a valid UK number. The country-aware parser uses libphonenumber-js metadata and returns editable text for incomplete numbers.
+
+For `useOptionList`, a loader can return an OptionPage with a total or a CursorPage with nextCursor. The initial cursor is null. Return null at the end. Pass the supplied signal to fetch to cancel outdated requests. Use pageText for display, since cursor pages only report the known navigation range.

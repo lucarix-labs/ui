@@ -1,3 +1,7 @@
+import {
+  parsePhoneNumberFromString,
+  type CountryCode,
+} from "libphonenumber-js/max";
 import { useMemo, useState } from "react";
 import type { TextFieldOptions } from "./field.js";
 import type { OptionListProps, SelectOption } from "./option-list.js";
@@ -28,7 +32,16 @@ export interface CurrencyOptions {
   invalidMessage?: string | undefined;
 }
 
+export interface PercentageOptions extends Omit<
+  CurrencyOptions,
+  "currency" | "allowNegative"
+> {
+  min?: number | undefined;
+  max?: number | undefined;
+}
+
 export interface PhoneOptions {
+  country?: CountryCode | undefined;
   callingCode?: string | undefined;
   minDigits?: number | undefined;
   invalidMessage?: string | undefined;
@@ -44,15 +57,18 @@ type TextValue = ValueProps<string> & Pick<TextFieldOptions, "validate">;
 const stripDirection = (value: string) =>
   value.replace(/[\u061c\u200e\u200f]/g, "");
 
-export function currencyCodec({
-  locale = "en-IN",
-  currency = "INR",
-  fractionDigits,
-  allowNegative = false,
-  invalidMessage = "Enter a valid amount.",
-}: CurrencyOptions = {}) {
+function decimalCodec(
+  {
+    locale = "en-IN",
+    currency = "INR",
+    fractionDigits,
+    allowNegative = false,
+    invalidMessage = "Enter a valid amount.",
+  }: CurrencyOptions,
+  percent = false,
+) {
   const options: Intl.NumberFormatOptions = {
-    style: "currency",
+    style: percent ? "percent" : "currency",
     currency,
     numberingSystem: "latn",
     ...(fractionDigits === undefined
@@ -63,7 +79,7 @@ export function currencyCodec({
         }),
   };
   const formatter = new Intl.NumberFormat(locale, options);
-  const parts = formatter.formatToParts(-12345.67);
+  const parts = formatter.formatToParts(percent ? -123.4567 : -12345.67);
   const separator = (type: string) =>
     parts.find((part) => part.type === type)?.value;
   const decimal =
@@ -73,7 +89,9 @@ export function currencyCodec({
       .find((p) => p.type === "decimal")?.value ??
     ".";
   const precision = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-  const symbol = separator("currency") ?? currency;
+  const symbol = percent
+    ? (separator("percentSign") ?? "%")
+    : (separator("currency") ?? currency);
   const group = separator("group");
   const minus = separator("minusSign") ?? "-";
   // Hermes only accepts numbers in formatToParts. Derive the grouping
@@ -84,7 +102,7 @@ export function currencyCodec({
   const primary = groups[groups.length - 1]?.value.length ?? 3;
   const secondary = groups[groups.length - 2]?.value.length ?? primary;
   const threshold = formatter
-    .formatToParts(1000)
+    .formatToParts(percent ? 10 : 1000)
     .some((p) => p.type === "group")
     ? 4
     : 5;
@@ -101,7 +119,7 @@ export function currencyCodec({
     let text = stripDirection(raw)
       .trim()
       .replace(symbol, "")
-      .replace(currency, "")
+      .replace(percent ? "%" : currency, "")
       .replace(minus, "-")
       .replace(/[\s\u00a0\u202f]/g, "");
     if (group && text.includes(group)) {
@@ -136,7 +154,7 @@ export function currencyCodec({
     const [whole = "0", remain = ""] = raw.split(".");
     const integer = groupDigits(whole.replace("-", ""));
     return formatter
-      .formatToParts(raw.startsWith("-") ? -1 : 1)
+      .formatToParts((raw.startsWith("-") ? -1 : 1) * (percent ? 0.01 : 1))
       .map((part) =>
         part.type === "integer"
           ? integer
@@ -147,6 +165,40 @@ export function currencyCodec({
       .join("");
   }
   return { parse, format, edit, validate, precision };
+}
+
+export function currencyCodec(options: CurrencyOptions = {}) {
+  return decimalCodec(options);
+}
+
+export function percentageCodec({
+  locale = "en-US",
+  fractionDigits = 2,
+  min = 0,
+  max = 100,
+  invalidMessage = "Enter a percentage between " + min + " and " + max + ".",
+}: PercentageOptions = {}) {
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max)
+    throw new RangeError("Invalid percentage range.");
+  const codec = decimalCodec(
+    { locale, fractionDigits, allowNegative: min < 0, invalidMessage },
+    true,
+  );
+  const validate = (raw: string) =>
+    codec.validate(raw) ??
+    (raw && (Number(raw) < min || Number(raw) > max)
+      ? invalidMessage
+      : undefined);
+  return { ...codec, validate };
+}
+
+export function usePercentageField(props: PercentageOptions & TextValue) {
+  const { locale, fractionDigits, min, max, invalidMessage } = props;
+  const codec = useMemo(
+    () => percentageCodec({ locale, fractionDigits, min, max, invalidMessage }),
+    [locale, fractionDigits, min, max, invalidMessage],
+  );
+  return useDecimalField(props, codec);
 }
 
 export function useCurrencyField(props: CurrencyOptions & TextValue) {
@@ -163,6 +215,13 @@ export function useCurrencyField(props: CurrencyOptions & TextValue) {
       }),
     [locale, currency, fractionDigits, allowNegative, invalidMessage],
   );
+  return useDecimalField(props, codec);
+}
+
+function useDecimalField(
+  props: TextValue,
+  codec: ReturnType<typeof currencyCodec>,
+) {
   const model = useFieldValue(props, "");
   const [editing, setEditing] = useState(false);
   return {
@@ -184,20 +243,39 @@ export function phoneNumber(text: string, callingCode = "") {
   return callingCode + cleaned;
 }
 
+/** Keep incomplete input editable until a national or international number is valid. */
+export function countryPhoneNumber(text: string, country: CountryCode) {
+  const cleaned = phoneNumber(text);
+  if (!/^\+?\d+$/.test(cleaned)) return cleaned;
+  const number = parsePhoneNumberFromString(cleaned, {
+    defaultCountry: country,
+    extract: false,
+  });
+  return number?.isValid() ? number.number : cleaned;
+}
+
 export function usePhoneField(props: PhoneOptions & TextValue) {
   const model = useFieldValue(props, "");
   const {
+    country,
     callingCode = "",
-    minDigits = 7,
-    invalidMessage = "Enter an international number with a country code.",
+    minDigits = country ? 1 : 7,
+    invalidMessage = country
+      ? "Enter a valid phone number."
+      : "Enter an international number with a country code.",
   } = props;
-  const parse = (text: string) => phoneNumber(text, callingCode);
+  const parse = (text: string) =>
+    country
+      ? countryPhoneNumber(text, country)
+      : phoneNumber(text, callingCode);
   return {
     ...model,
+    current: country ? parse(model.current) : model.current,
     display: model.current,
     input: (text: string) =>
       model.change(
-        callingCode &&
+        !country &&
+          callingCode &&
           model.current === callingCode &&
           text.length < callingCode.length
           ? ""
@@ -207,7 +285,10 @@ export function usePhoneField(props: PhoneOptions & TextValue) {
       const phone = parse(model.current);
       if (
         phone &&
-        (!/^\+[1-9]\d{0,14}$/.test(phone) || phone.length - 1 < minDigits)
+        (!/^\+[1-9]\d{0,14}$/.test(phone) ||
+          phone.length - 1 < minDigits ||
+          (country &&
+            !parsePhoneNumberFromString(phone, { extract: false })?.isValid()))
       )
         return invalidMessage;
       return props.validate?.(phone);

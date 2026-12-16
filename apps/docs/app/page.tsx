@@ -66,8 +66,8 @@ export default function Page() {
               </a>
             </div>
             <div className={styles.platforms}>
-              <a href="/components/?platform=web">63 web components</a>
-              <a href="/components/?platform=native">54 native components</a>
+              <a href="/components/?platform=web">65 web components</a>
+              <a href="/components/?platform=native">56 native components</a>
               <a href="https://github.com/lucarix-labs/ui/blob/main/LICENSE">
                 MIT license
               </a>

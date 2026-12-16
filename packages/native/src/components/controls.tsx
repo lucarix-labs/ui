@@ -11,6 +11,7 @@ import {
 import type { ComponentRef } from "react";
 import {
   Pressable,
+  FlatList,
   ScrollView,
   StyleSheet,
   Switch as NativeSwitch,
@@ -42,9 +43,15 @@ import {
 import type {
   TextFieldOptions,
   OptionListProps,
+  SelectOption,
   FieldPresentation,
 } from "@lucarix/hooks";
-export type { SelectOption, OptionPage, OptionRequest } from "@lucarix/hooks";
+export type {
+  SelectOption,
+  OptionPage,
+  CursorPage,
+  OptionRequest,
+} from "@lucarix/hooks";
 import { Button } from "./button.js";
 import { Label, Text } from "./typography.js";
 
@@ -679,6 +686,12 @@ const SelectBase = forwardRef<
     clearable,
     filterOption,
     loadOptions,
+    virtualized,
+    optionHeight,
+    previousLabel,
+    nextLabel,
+    retryLabel,
+    pageLabel,
     debounceMs,
     emptyText,
     loadingText,
@@ -693,7 +706,14 @@ const SelectBase = forwardRef<
   );
   const [open, setOpen] = useState(false);
   const list = useOptionList(
-    { options, pageSize, filterOption, loadOptions, debounceMs },
+    {
+      options,
+      pageSize,
+      filterOption,
+      loadOptions,
+      debounceMs,
+      ...(pageLabel && { pageLabel }),
+    },
     selected,
     open && !disabled,
   );
@@ -706,6 +726,94 @@ const SelectBase = forwardRef<
   const text = multi?.values.length
     ? multi.values.length + " selected"
     : (list.selected?.label ?? placeholder);
+  const rowHeight = Number.isFinite(optionHeight)
+    ? Math.max(44, optionHeight!)
+    : undefined;
+  const renderOption = (option: SelectOption) => (
+    <ChoiceView
+      key={option.value}
+      radio={!multi}
+      label={option.label}
+      selected={multi?.selected(option) ?? option.value === selected}
+      disabled={multi?.unavailable(option) ?? option.disabled ?? false}
+      accentColor={accentColor}
+      style={[styles.option, rowHeight ? { minHeight: rowHeight } : null]}
+      changeSelection={() => {
+        if (multi) {
+          multi.toggle(option);
+          return;
+        }
+        list.remember(option);
+        setSelected(option.value);
+        close();
+      }}
+    />
+  );
+  const footer = (
+    <>
+      {list.loading ? (
+        <Text accessibilityLiveRegion="polite" tone="muted">
+          {loadingText ?? "Loading…"}
+        </Text>
+      ) : list.failed ? (
+        <>
+          <Text accessibilityRole="alert">
+            {loadErrorText ?? "Could not load options."}
+          </Text>
+          <Button variant="outline" onPress={list.retry}>
+            {retryLabel ?? "Retry"}
+          </Button>
+        </>
+      ) : (
+        list.items.length === 0 && (
+          <Text accessibilityLiveRegion="polite" tone="muted">
+            {emptyText ?? "No options available."}
+          </Text>
+        )
+      )}
+      {list.pages > 1 && (
+        <>
+          <Text accessibilityLiveRegion="polite" tone="muted" size="sm">
+            {list.pageText}
+          </Text>
+          <View style={[styles.feedback, { flexWrap: "wrap" }]}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={list.loading || list.page === 1}
+              onPress={() => list.goTo(list.page - 1)}
+            >
+              {previousLabel ?? "Previous"}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={list.loading || list.page === list.pages}
+              onPress={() => list.goTo(list.page + 1)}
+            >
+              {nextLabel ?? "Next"}
+            </Button>
+          </View>
+        </>
+      )}
+      {clearable && (multi ? multi.values.length > 0 : selected !== null) && (
+        <Button
+          variant="ghost"
+          tone="neutral"
+          onPress={() => {
+            if (multi) {
+              multi.clear();
+              return;
+            }
+            setSelected(null);
+            close();
+          }}
+        >
+          Clear selection
+        </Button>
+      )}
+    </>
+  );
   const searchLabel = searchPlaceholder ?? "Search " + label.toLowerCase();
   return (
     <View style={{ gap: theme.spacing.xs }}>
@@ -810,90 +918,28 @@ const SelectBase = forwardRef<
             accentColor={accentColor}
           />
         )}
-        <ScrollView style={styles.chooser} keyboardShouldPersistTaps="handled">
-          {list.items.map((option) => (
-            <ChoiceView
-              key={option.value}
-              radio={!multi}
-              label={option.label}
-              selected={multi?.selected(option) ?? option.value === selected}
-              disabled={multi?.unavailable(option) ?? option.disabled ?? false}
-              accentColor={accentColor}
-              style={styles.option}
-              changeSelection={() => {
-                if (multi) {
-                  multi.toggle(option);
-                  return;
-                }
-                list.remember(option);
-                setSelected(option.value);
-                close();
-              }}
-            />
-          ))}
-          {list.loading ? (
-            <Text accessibilityLiveRegion="polite" tone="muted">
-              {loadingText ?? "Loading…"}
-            </Text>
-          ) : list.failed ? (
-            <>
-              <Text accessibilityRole="alert">
-                {loadErrorText ?? "Could not load options."}
-              </Text>
-              <Button variant="outline" onPress={list.retry}>
-                Retry
-              </Button>
-            </>
-          ) : (
-            list.total === 0 && (
-              <Text accessibilityLiveRegion="polite" tone="muted">
-                {emptyText ?? "No options available."}
-              </Text>
-            )
-          )}
-          {list.pages > 1 && (
-            <>
-              <Text accessibilityLiveRegion="polite" tone="muted" size="sm">
-                Page {list.page} of {list.pages}
-              </Text>
-              <View style={[styles.feedback, { flexWrap: "wrap" }]}>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={list.page === 1}
-                  onPress={() => list.goTo(list.page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={list.page === list.pages}
-                  onPress={() => list.goTo(list.page + 1)}
-                >
-                  Next
-                </Button>
-              </View>
-            </>
-          )}
-          {clearable &&
-            (multi ? multi.values.length > 0 : selected !== null) && (
-              <Button
-                variant="ghost"
-                tone="neutral"
-                onPress={() => {
-                  if (multi) {
-                    multi.clear();
-                    return;
-                  }
-                  setSelected(null);
-                  close();
-                }}
-              >
-                Clear selection
-              </Button>
-            )}
-        </ScrollView>
+        {(virtualized ?? list.items.length > 100) ? (
+          <FlatList
+            key={JSON.stringify([list.query, list.page])}
+            style={styles.chooser}
+            keyboardShouldPersistTaps="handled"
+            data={list.items}
+            initialNumToRender={12}
+            windowSize={5}
+            keyExtractor={(item) => item.value}
+            renderItem={({ item }) => renderOption(item)}
+            ListFooterComponent={footer}
+          />
+        ) : (
+          <ScrollView
+            style={styles.chooser}
+            keyboardShouldPersistTaps="handled"
+          >
+            {list.items.map(renderOption)}
+            {footer}
+          </ScrollView>
+        )}
+
         {multi ? (
           <Button onPress={close}>{multi.doneLabel}</Button>
         ) : (

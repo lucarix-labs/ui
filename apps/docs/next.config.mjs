@@ -7,6 +7,7 @@ export default {
     "@lucarix/tokens",
     "@lucarix/web-demo",
     "@lucarix/charts",
+    "@lucarix/motion",
     "@lucarix/forms",
     "@lucarix/hooks",
   ],

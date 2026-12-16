@@ -1,6 +1,6 @@
 # @lucarix/ui
 
-Lucarix UI provides a theme provider and 63 foundation, extended, and advanced components for React and Next.js. The provider applies scoped CSS variables and exposes the resolved theme through React context.
+Lucarix UI provides a theme provider and 64 foundation, extended, and advanced components for React and Next.js. The provider applies scoped CSS variables and exposes the resolved theme through React context.
 
 Import `@lucarix/ui/styles.css` once in your app entry or Next.js root layout to style the components. See the [foundation guide](FOUNDATION.md), [extended guide](EXTENDED.md), and [advanced guide](ADVANCED.md) for examples and accessibility notes.
 
@@ -49,7 +49,7 @@ Use `ssrColorScheme` to supply the server's initial light or dark snapshot for s
 
 ## Advanced fields and forms
 
-Use `CurrencyInput`, `PhoneInput`, `PasswordInput`, `OtpInput`, `MultiSelect`, `DateRangePicker` and `FormErrorSummary` with the same value shapes on web and mobile. Format amounts from decimal strings, preserve leading zeros in codes and use calendar dates for ranges.
+Use `CurrencyInput`, `PercentageInput`, `PhoneInput`, `PasswordInput`, `OtpInput`, `MultiSelect`, `DateRangePicker` and `FormErrorSummary` with the same value shapes on web and mobile. Format amounts from decimal strings, preserve leading zeros in codes and use calendar dates for ranges.
 
 ```tsx
 <MultiSelect

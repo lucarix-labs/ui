@@ -184,6 +184,7 @@ function Properties({
       "PhoneInput",
       "PasswordInput",
       "CurrencyInput",
+      "PercentageInput",
       "OtpInput",
       "Textarea",
     ].includes(name);
@@ -237,7 +238,8 @@ function Properties({
           change={(currency) => update({ currency })}
         />
       )}
-      {name === "CurrencyInput" && toggle("allowNegative", "Negative values")}
+      {(name === "CurrencyInput" || name === "PercentageInput") &&
+        toggle("allowNegative", "Negative values")}
       {name === "Input" && (
         <Choice
           label="Input type"
@@ -248,11 +250,35 @@ function Properties({
       )}
       {name === "PhoneInput" && (
         <Choice
-          label="Calling code"
-          value={s.callingCode}
-          items={["+91", "+1", "+44", "+49", "+61", "+65"]}
-          change={(callingCode) => update({ callingCode })}
+          label="Country"
+          value={s.country}
+          items={["IN", "US", "GB", "DE", "AU", "SG"] as const}
+          change={(country) => update({ country })}
         />
+      )}
+      {name === "PercentageInput" && (
+        <>
+          <Choice
+            label="Locale"
+            value={s.locale}
+            items={["en-US", "de-DE", "fr-FR", "en-IN", "tr-TR"]}
+            change={(locale) => update({ locale })}
+          />
+          {range("fractionDigits", "Decimal places", 0, 4)}
+        </>
+      )}
+      {name === "Motion" && (
+        <>
+          <Choice
+            label="Transition"
+            value={s.preset}
+            items={["fade", "slide", "scale"] as const}
+            change={(preset) => update({ preset })}
+          />
+          {range("duration", "Duration (ms)", 0, 1000)}
+          {s.preset === "slide" && range("distance", "Slide distance", -48, 48)}
+          {toggle("reducedMotion", "Reduce motion")}
+        </>
       )}
       {name === "PasswordInput" && range("minLength", "Minimum length", 6, 24)}
       {name === "OtpInput" && range("length", "Digits", 4, 10)}
@@ -291,7 +317,11 @@ function Properties({
         />
       )}
       {(project || picker) && toggle("searchable", "Search options")}
-      {picker && range("pageSize", "Options per page", 1, 6)}
+      {picker && toggle("virtualized", "Virtualize 500 teams")}
+      {picker &&
+        (s.virtualized
+          ? range("optionHeight", "Row height", 44, 80)
+          : range("pageSize", "Options per page", 1, 6))}
       {project && toggle("summary", "Error summary")}
       {(picker || name === "DateRangePicker") &&
         toggle("clearable", "Clear action")}

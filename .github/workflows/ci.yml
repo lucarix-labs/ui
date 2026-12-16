@@ -25,4 +25,4 @@ jobs:
       - run: npm run verify
       - run: npm exec -- playwright-core install --with-deps chromium firefox webkit
       - run: npm run test:browser
-      - run: npm pack --dry-run --ignore-scripts -w @lucarix/tokens -w @lucarix/hooks -w @lucarix/ui -w @lucarix/native -w @lucarix/icons -w @lucarix/charts -w @lucarix/forms
+      - run: npm pack --dry-run --ignore-scripts -w @lucarix/tokens -w @lucarix/hooks -w @lucarix/ui -w @lucarix/native -w @lucarix/icons -w @lucarix/charts -w @lucarix/forms -w @lucarix/motion

@@ -1,5 +1,15 @@
 const foundationComponents = [
   [
+    "Motion",
+    "Interactions",
+    "Fade, slide or scale content while respecting reduced motion preferences.",
+  ],
+  [
+    "PercentageInput",
+    "Forms",
+    "Edit percentage points with a localized percent sign, limits and decimal precision.",
+  ],
+  [
     "CurrencyInput",
     "Forms",
     "Keep exact decimal strings and display local currency when focus leaves the field.",
@@ -7,7 +17,7 @@ const foundationComponents = [
   [
     "PhoneInput",
     "Forms",
-    "Normalize an international phone number and choose the right keyboard.",
+    "Validate local numbers for a country and accept international numbers.",
   ],
   [
     "PasswordInput",

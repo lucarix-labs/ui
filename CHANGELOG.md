@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added `@lucarix/motion` with fade, slide and scale transitions for web and native.
+- Added cursor pagination, large-list virtualization and customizable paging labels to Select and MultiSelect.
+- Added PercentageInput, country-aware PhoneInput validation and interactive Studio examples for both platforms.
+
 - Made Component Studio the home page editor with separate React and React Native examples and an Android and iOS demo screen.
 - Added seven shared field and feedback components. Added conditional steps, focusable field summaries and multi-select bindings to forms.
 - Expanded the icon set to 64 shared designs. Added theme and SVG downloads and preview controls for density, radius, color and stroke.

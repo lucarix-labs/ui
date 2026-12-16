@@ -8,6 +8,8 @@ export interface SelectOption {
 }
 
 export interface OptionRequest {
+  /** Null on the first page and for numbered pagination. */
+  cursor: string | null;
   query: string;
   page: number;
   pageSize: number;
@@ -17,6 +19,11 @@ export interface OptionPage {
   options: readonly SelectOption[];
   total: number;
 }
+export interface CursorPage {
+  options: readonly SelectOption[];
+  nextCursor: string | null;
+  total?: number;
+}
 export interface OptionListProps {
   options: readonly SelectOption[];
   searchable?: boolean;
@@ -24,7 +31,14 @@ export interface OptionListProps {
   pageSize?: number | undefined;
   clearable?: boolean;
   filterOption?: ((option: SelectOption, query: string) => boolean) | undefined;
-  loadOptions?: ((request: OptionRequest) => Promise<OptionPage>) | undefined;
+  loadOptions?:
+    ((request: OptionRequest) => Promise<OptionPage | CursorPage>) | undefined;
+  virtualized?: boolean;
+  optionHeight?: number;
+  previousLabel?: string;
+  nextLabel?: string;
+  retryLabel?: string;
+  pageLabel?: (page: number, pages: number | null) => string;
   debounceMs?: number | undefined;
   emptyText?: string;
   loadingText?: string;
@@ -45,7 +59,6 @@ export function useOptionList(
 ) {
   const { options, filterOption, loadOptions, debounceMs = 250 } = props;
   const [query, setQuery] = useState("");
-  const [requested, goTo] = useState(1);
   const [retry, setRetry] = useState(0);
   const [remembered, remember] = useState<SelectOption>();
   const remote = !!loadOptions;
@@ -55,11 +68,21 @@ export function useOptionList(
       : remote
         ? 20
         : Math.max(1, options.length);
+  const [navigation, navigate] = useState({
+    page: 1,
+    perPage,
+    remote,
+    cursors: [] as string[],
+  });
+  const reset = navigation.perPage !== perPage || navigation.remote !== remote;
+  const requested = reset ? 1 : navigation.page;
+  const cursors = reset ? [] : navigation.cursors;
+  const cursor = cursors[requested - 2] ?? null;
   const [response, setResponse] = useState<{
     key: string;
-    data?: OptionPage;
+    data?: OptionPage | CursorPage;
   }>();
-  const key = JSON.stringify([query, requested, perPage, retry]);
+  const key = JSON.stringify([query, requested, cursor, perPage, retry]);
   const loader = useRef(loadOptions);
   useEffect(() => {
     loader.current = loadOptions;
@@ -76,15 +99,18 @@ export function useOptionList(
         try {
           const data = await loader.current!({
             query,
+            cursor,
             page: requested,
             pageSize: perPage,
             signal,
           });
           if (signal.aborted) return;
-          const last = Math.max(1, Math.ceil(data.total / perPage));
-          if (requested > last) {
-            goTo(last);
-            return;
+          if (!("nextCursor" in data)) {
+            const last = Math.max(1, Math.ceil(data.total / perPage));
+            if (requested > last) {
+              navigate({ page: last, perPage, remote, cursors: [] });
+              return;
+            }
           }
           setResponse({ key, data });
         } catch {
@@ -97,7 +123,7 @@ export function useOptionList(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [key, open, remote, requested, query, perPage, debounceMs]);
+  }, [key, open, remote, requested, cursor, query, perPage, debounceMs]);
   const result = response?.key === key ? response : undefined;
   const data = result?.data;
   const filtered = useMemo(() => {
@@ -112,15 +138,29 @@ export function useOptionList(
           ),
     );
   }, [options, query, filterOption, remote, data]);
-  const total = remote ? (data?.total ?? 0) : filtered.length;
-  const pages = Math.max(1, Math.ceil(total / perPage));
+  const cursorMode = data ? "nextCursor" in data : cursor !== null;
+  const nextCursor = data && "nextCursor" in data ? data.nextCursor : null;
+  const hasMore = nextCursor !== null && !cursors.includes(nextCursor);
+  const total = remote ? (data?.total ?? filtered.length) : filtered.length;
+  const pages = cursorMode
+    ? requested + Number(hasMore)
+    : Math.max(1, Math.ceil(total / perPage));
   const page = remote ? requested : Math.min(requested, pages);
-  const items = remote
-    ? filtered
-    : filtered.slice((page - 1) * perPage, page * perPage);
-  const found =
-    data?.options.find((option) => option.value === value) ??
-    options.find((option) => option.value === value);
+  const items = useMemo(
+    () =>
+      remote || perPage >= filtered.length
+        ? filtered
+        : filtered.slice((page - 1) * perPage, page * perPage),
+    [remote, perPage, filtered, page],
+  );
+  const found = useMemo(
+    () =>
+      value === null
+        ? undefined
+        : (data?.options.find((option) => option.value === value) ??
+          options.find((option) => option.value === value)),
+    [data, options, value],
+  );
   // Keep the current label when search results or a remote page replace the source.
   useEffect(() => {
     if (value === null) remember(undefined);
@@ -136,16 +176,31 @@ export function useOptionList(
     total,
     pages,
     page,
+    cursorMode,
+    pageText:
+      props.pageLabel?.(page, cursorMode ? null : pages) ??
+      "Page " + page + (cursorMode ? "" : " of " + pages),
     selected: found ?? (remembered?.value === value ? remembered : undefined),
     loading: open && remote && !result,
     failed: open && remote && !!result && !data,
     retry: () => setRetry((n) => n + 1),
     search(next: string) {
       setQuery(next);
-      goTo(1);
+      navigate({ page: 1, perPage, remote, cursors: [] });
     },
     goTo(next: number) {
-      goTo(Math.min(pages, Math.max(1, next)));
+      if (!Number.isSafeInteger(next) || (remote && !result)) return;
+      const target = Math.min(pages, Math.max(1, next));
+      if (target === page) return;
+      navigate({
+        page: target,
+        perPage,
+        remote,
+        cursors:
+          target > page && nextCursor !== null
+            ? [...cursors, nextCursor]
+            : cursors.slice(0, target - 1),
+      });
     },
     remember,
   };

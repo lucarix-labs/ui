@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import {
   CurrencyInput,
+  PercentageInput,
+  Select,
   PhoneInput,
   OtpInput,
   PasswordInput,
@@ -88,4 +90,34 @@ it("selects a bounded range and clears both ends", async () => {
   });
   await fireEvent.press(screen.getByText("Clear dates"));
   expect(change).toHaveBeenLastCalledWith({ start: null, end: null });
+});
+
+it("edits percentage points, applies country rules and virtualizes long lists", async () => {
+  const phone = jest.fn();
+  const choose = jest.fn();
+  await render(
+    <ThemeProvider>
+      <PercentageInput label="Rate" fractionDigits={1} />
+      <PhoneInput label="Number" country="GB" onValueChange={phone} />
+      <Select
+        label="Directory"
+        options={Array.from({ length: 1000 }, (_, i) => ({
+          label: "Person " + i,
+          value: String(i),
+        }))}
+        onValueChange={choose}
+      />
+    </ThemeProvider>,
+  );
+  const rate = screen.getByLabelText("Rate");
+  await fireEvent(rate, "focus");
+  await fireEvent.changeText(rate, "12.5");
+  await fireEvent(rate, "blur");
+  expect(screen.getByDisplayValue("12.5%")).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText("Number"), "020 7946 0018");
+  expect(phone).toHaveBeenCalledWith("+442079460018");
+  await fireEvent.press(screen.getByLabelText("Directory"));
+  expect(screen.queryByText("Person 999")).toBeNull();
+  await fireEvent.press(screen.getByText("Person 1"));
+  expect(choose).toHaveBeenCalledWith("1");
 });

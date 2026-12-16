@@ -1,3 +1,4 @@
+import { MotionExample, MultiSelectExample } from "./ReferenceExamples";
 import { useEffect, useState } from "react";
 import {
   BackHandler,
@@ -161,7 +162,7 @@ function StudioScreen({
               <UI.PhoneInput
                 label="Phone"
                 labelPlacement={placement}
-                callingCode="+91"
+                country="IN"
                 placeholder="+91 98765 43210"
               />
               <UI.CurrencyInput
@@ -172,6 +173,14 @@ function StudioScreen({
                 locale={usd ? "en-US" : "en-IN"}
               />
               <UI.DateRangePicker label="Project dates" clearable />
+              <UI.PercentageInput
+                label="Discount"
+                labelPlacement={placement}
+                defaultValue="12.5"
+                fractionDigits={1}
+              />
+              <MultiSelectExample />
+              <MotionExample />
             </UI.Stack>
           </View>
           {(panel === "Form" || panel === "Fields") && (

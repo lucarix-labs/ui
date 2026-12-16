@@ -35,12 +35,41 @@ const formattedField = {
   ...formattedBase,
   invalidMessage: "Replace the built-in format message.",
 };
+const directory = {
+  virtualized:
+    "Render a window of rows. Enabled above 100 options per page by default.",
+  optionHeight:
+    "Virtual row height on web and minimum row height on mobile. Minimum 44.",
+  previousLabel: "Rename the previous page action.",
+  nextLabel: "Rename the next page action.",
+  retryLabel: "Rename the retry action.",
+  pageLabel: "Format (page, pages). The second argument is null for cursors.",
+  loadOptions:
+    "Receive query, page, pageSize, cursor and signal. Return options with total or nextCursor. Use null for the end.",
+};
 const choice = {
   label: "Associate a visible, tappable label with the choice.",
   accentColor: "Override the selected color.",
   onCheckedChange: "Receive a boolean without reading a DOM event.",
 };
 export const props: Record<ComponentName, Record<string, string>> = {
+  Motion: {
+    visible: "Show or hide mounted children. Hidden content keeps its space.",
+    preset: "Choose fade (default), slide or scale.",
+    duration: "Transition length in milliseconds. Defaults to 200.",
+    distance:
+      "Vertical slide offset, 16 by default. Negative values slide from above.",
+    reducedMotion:
+      "Skip transitions. The system preference always takes priority.",
+  },
+  PercentageInput: {
+    ...formattedField,
+    locale: "Localize the decimal separator and percent sign.",
+    fractionDigits: "Decimal places to display and accept. Defaults to 2.",
+    min: "Minimum percentage in points. Defaults to 0.",
+    max: "Maximum percentage in points. Defaults to 100.",
+    value: "Use a decimal string in points. 12.5 represents 12.5%.",
+  },
   CurrencyInput: {
     ...formattedField,
     currency: "ISO currency code. Defaults to INR.",
@@ -49,6 +78,8 @@ export const props: Record<ComponentName, Record<string, string>> = {
     allowNegative: "Allow amounts below zero.",
   },
   PhoneInput: {
+    country:
+      "Two-letter country code for national dialing rules. Takes priority over callingCode. Valid numbers emit E.164 strings.",
     ...formattedField,
     callingCode:
       "Prefix local digits, for example +91. International + and 00 prefixes take priority.",
@@ -68,6 +99,7 @@ export const props: Record<ComponentName, Record<string, string>> = {
       "Receive a new, complete digit string. Verify codes on the server.",
   },
   MultiSelect: {
+    ...directory,
     ...field,
     options:
       "Pass unique label and value pairs. A disabled choice stays locked.",
@@ -76,7 +108,7 @@ export const props: Record<ComponentName, Record<string, string>> = {
     maxSelected: "Disable extra choices at this limit.",
     searchable: "Filter without losing choices.",
     pageSize: "Paginate the matches.",
-    loadOptions: "Load pages on demand with a cancellation signal.",
+
     clearable: "Remove all unlocked choices.",
     doneLabel: "Rename the Done action.",
     removeLabel: "Provide a localized accessible name for each removal.",
@@ -132,14 +164,14 @@ export const props: Record<ComponentName, Record<string, string>> = {
     onChange: "Read event.currentTarget.checked.",
   },
   Select: {
+    ...directory,
     ...field,
     options:
       "Pass labelled values to enable the picker. Keep option children for a native HTML select.",
     searchable: "Filter by label, value or keywords in the picker.",
     searchPlaceholder: "Customize the search prompt.",
     pageSize: "Set options per page. Remote lists default to 20.",
-    loadOptions:
-      "Resolve { options, total } from { query, page, pageSize, signal }. Page starts at one.",
+
     debounceMs: "Wait before sending a search request. Defaults to 250 ms.",
     filterOption: "Override local matching with (option, query) => boolean.",
     clearable: "Show a clear action that returns null.",

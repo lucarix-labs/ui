@@ -1,10 +1,12 @@
 import { forwardRef, useState, type ComponentRef } from "react";
 import {
   useCurrencyField,
+  usePercentageField,
   usePhoneField,
   useOtpField,
   useDateRange,
   type CurrencyOptions,
+  type PercentageOptions,
   type PhoneOptions,
   type OtpOptions,
   type DateRangeOptions,
@@ -35,6 +37,32 @@ type FormattedInput = Omit<
   value?: string | undefined;
   defaultValue?: string | undefined;
 };
+const DecimalInput = /* @__PURE__ */ forwardRef<
+  Node,
+  Omit<FormattedInput, "min" | "max"> & {
+    model: ReturnType<typeof useCurrencyField>;
+  }
+>(function DecimalInput({ model, ...props }, ref) {
+  return (
+    <Input
+      inputMode="decimal"
+      selectTextOnFocus
+      {...props}
+      ref={ref}
+      value={model.display}
+      validate={model.validate}
+      onValueChange={model.input}
+      onFocus={(event) => {
+        model.focus();
+        props.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        model.blur();
+        props.onBlur?.(event);
+      }}
+    />
+  );
+});
 export type CurrencyInputProps = FormattedInput & CurrencyOptions;
 export const CurrencyInput: NativeComponent<
   CurrencyInputProps,
@@ -66,30 +94,49 @@ export const CurrencyInput: NativeComponent<
     validate,
   });
 
-  return (
-    <Input
-      inputMode="decimal"
-      selectTextOnFocus
-      {...props}
-      ref={ref}
-      value={model.display}
-      validate={model.validate}
-      onValueChange={model.input}
-      onFocus={(event) => {
-        model.focus();
-        props.onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        model.blur();
-        props.onBlur?.(event);
-      }}
-    />
-  );
+  return <DecimalInput {...props} ref={ref} model={model} />;
 });
+export type PercentageInputProps = Omit<FormattedInput, "min" | "max"> &
+  PercentageOptions;
+export const PercentageInput: NativeComponent<
+  PercentageInputProps,
+  typeof TextInput
+> = /* @__PURE__ */ forwardRef<Node, PercentageInputProps>(
+  function PercentageInput(
+    {
+      min,
+      locale,
+      fractionDigits,
+      max,
+      invalidMessage,
+      value,
+      defaultValue,
+      onValueChange,
+      validate,
+      ...props
+    },
+    ref,
+  ) {
+    const model = usePercentageField({
+      min,
+      locale,
+      fractionDigits,
+      max,
+      invalidMessage,
+      value,
+      defaultValue,
+      onValueChange,
+      validate,
+    });
+
+    return <DecimalInput {...props} ref={ref} model={model} />;
+  },
+);
 export type PhoneInputProps = FormattedInput & PhoneOptions;
 export const PhoneInput: NativeComponent<PhoneInputProps, typeof TextInput> =
   /* @__PURE__ */ forwardRef<Node, PhoneInputProps>(function PhoneInput(
     {
+      country,
       callingCode,
       minDigits,
       invalidMessage,
@@ -102,6 +149,7 @@ export const PhoneInput: NativeComponent<PhoneInputProps, typeof TextInput> =
     ref,
   ) {
     const model = usePhoneField({
+      country,
       callingCode,
       minDigits,
       invalidMessage,

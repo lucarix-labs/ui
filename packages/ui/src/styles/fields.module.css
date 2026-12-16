@@ -170,3 +170,9 @@
     outline-offset: -2px;
   }
 }
+
+.optionLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

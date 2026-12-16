@@ -2,10 +2,12 @@ import { flushSync } from "react-dom";
 import { forwardRef, useState, useRef, useImperativeHandle } from "react";
 import {
   useCurrencyField,
+  usePercentageField,
   usePhoneField,
   useOtpField,
   useDateRange,
   type CurrencyOptions,
+  type PercentageOptions,
   type PhoneOptions,
   type OtpOptions,
   type DateRangeOptions,
@@ -34,37 +36,12 @@ type FormattedInput = Omit<
   value?: string | undefined;
   defaultValue?: string | undefined;
 };
-export type CurrencyInputProps = FormattedInput & CurrencyOptions;
-export const CurrencyInput = /* @__PURE__ */ forwardRef<
+const DecimalInput = /* @__PURE__ */ forwardRef<
   Node,
-  CurrencyInputProps
->(function CurrencyInput(
-  {
-    currency,
-    locale,
-    fractionDigits,
-    allowNegative,
-    invalidMessage,
-    value,
-    defaultValue,
-    onValueChange,
-    validate,
-    name,
-    ...props
-  },
-  ref,
-) {
-  const model = useCurrencyField({
-    currency,
-    locale,
-    fractionDigits,
-    allowNegative,
-    invalidMessage,
-    value,
-    defaultValue,
-    onValueChange,
-    validate,
-  });
+  Omit<FormattedInput, "min" | "max"> & {
+    model: ReturnType<typeof useCurrencyField>;
+  }
+>(function DecimalInput({ model, name, ...props }, ref) {
   const node = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => node.current!, []);
   useFormReset(node, model.reset);
@@ -100,10 +77,78 @@ export const CurrencyInput = /* @__PURE__ */ forwardRef<
     </>
   );
 });
+export type CurrencyInputProps = FormattedInput & CurrencyOptions;
+export const CurrencyInput = /* @__PURE__ */ forwardRef<
+  Node,
+  CurrencyInputProps
+>(function CurrencyInput(
+  {
+    currency,
+    locale,
+    fractionDigits,
+    allowNegative,
+    invalidMessage,
+    value,
+    defaultValue,
+    onValueChange,
+    validate,
+    name,
+    ...props
+  },
+  ref,
+) {
+  const model = useCurrencyField({
+    currency,
+    locale,
+    fractionDigits,
+    allowNegative,
+    invalidMessage,
+    value,
+    defaultValue,
+    onValueChange,
+    validate,
+  });
+  return <DecimalInput {...props} name={name} ref={ref} model={model} />;
+});
+export type PercentageInputProps = Omit<FormattedInput, "min" | "max"> &
+  PercentageOptions;
+export const PercentageInput = /* @__PURE__ */ forwardRef<
+  Node,
+  PercentageInputProps
+>(function PercentageInput(
+  {
+    min,
+    locale,
+    fractionDigits,
+    max,
+    invalidMessage,
+    value,
+    defaultValue,
+    onValueChange,
+    validate,
+    name,
+    ...props
+  },
+  ref,
+) {
+  const model = usePercentageField({
+    min,
+    locale,
+    fractionDigits,
+    max,
+    invalidMessage,
+    value,
+    defaultValue,
+    onValueChange,
+    validate,
+  });
+  return <DecimalInput {...props} name={name} ref={ref} model={model} />;
+});
 export type PhoneInputProps = FormattedInput & PhoneOptions;
 export const PhoneInput = /* @__PURE__ */ forwardRef<Node, PhoneInputProps>(
   function PhoneInput(
     {
+      country,
       callingCode,
       minDigits,
       invalidMessage,
@@ -117,6 +162,7 @@ export const PhoneInput = /* @__PURE__ */ forwardRef<Node, PhoneInputProps>(
     ref,
   ) {
     const model = usePhoneField({
+      country,
       callingCode,
       minDigits,
       invalidMessage,

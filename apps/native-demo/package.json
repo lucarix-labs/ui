@@ -10,6 +10,7 @@
     "lint": "eslint App.tsx Playground.tsx ExtendedPlayground.tsx AdvancedPlayground.tsx ChartsPlayground.tsx FormsPlayground.tsx StudioForm.tsx StudioPlayground.tsx ReferenceExamples.tsx --max-warnings 0"
   },
   "dependencies": {
+    "@lucarix/motion": "^0.1.0",
     "@lucarix/charts": "^0.1.0",
     "@lucarix/forms": "^0.1.0",
     "@lucarix/hooks": "^0.1.0",

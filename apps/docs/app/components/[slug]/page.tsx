@@ -34,13 +34,16 @@ export default async function Page(page: PageProps) {
   const isChart = group === "Charts";
   const extended = extendedComponents.some(([component]) => component === name);
   const repo = "https://github.com/lucarix-labs/ui/blob/main/packages/";
-  const nativeGuide = isChart
-    ? "charts/README.md"
-    : platform === "native"
-      ? "native/ADVANCED.md"
-      : extended
-        ? "native/EXTENDED.md"
-        : "native/FOUNDATION.md";
+  const nativeGuide =
+    name === "Motion"
+      ? "motion/README.md"
+      : isChart
+        ? "charts/README.md"
+        : platform === "native"
+          ? "native/ADVANCED.md"
+          : extended
+            ? "native/EXTENDED.md"
+            : "native/FOUNDATION.md";
   const anchor = isChart
     ? "#charts"
     : platform === "web"
@@ -95,15 +98,29 @@ export default async function Page(page: PageProps) {
       <h2>Platform notes</h2>
       {platform !== "native" && (
         <p>
-          Use <code>{isChart ? "@lucarix/charts" : "@lucarix/ui"}</code> in
-          React or Next.js. The example includes the theme provider and
+          Use{" "}
+          <code>
+            {name === "Motion"
+              ? "@lucarix/motion"
+              : isChart
+                ? "@lucarix/charts"
+                : "@lucarix/ui"}
+          </code>{" "}
+          in React or Next.js. The example includes the theme provider and
           stylesheet.
         </p>
       )}
       {platform !== "web" && (
         <p>
           React Native CLI and Expo use{" "}
-          <code>{isChart ? "@lucarix/charts/native" : "@lucarix/native"}</code>.{" "}
+          <code>
+            {name === "Motion"
+              ? "@lucarix/motion/native"
+              : isChart
+                ? "@lucarix/charts/native"
+                : "@lucarix/native"}
+          </code>
+          .{" "}
           {isChart
             ? "Install react-native-svg in the mobile app. "
             : platform === "both"
